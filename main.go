@@ -186,6 +186,15 @@ func newApp(s *server) *fiber.App {
 	app.Get("/notifications", s.getNotifications)
 	app.Post("/notifications/read-all", s.readAllNotifications)
 	app.Post("/notifications/:id/read", s.readNotification)
+	app.Post("/projects", s.createProject)
+	app.Get("/projects/:id", s.getProject)
+	app.Patch("/projects/:id", s.editProject)
+	app.Post("/projects/:id/cancel", s.cancelProject)
+	app.Post("/projects/:id/reopen", s.reopenProject)
+	app.Post("/projects/:id/clone", s.cloneProject)
+	app.Post("/projects/:id/members", s.addMember)
+	app.Patch("/projects/:id/members/:userId", s.setMemberRole)
+	app.Delete("/projects/:id/members/:userId", s.removeMember)
 
 	// Last: whatever no route took.
 	app.Use(func(c fiber.Ctx) error { return errNoRoute })
