@@ -18,6 +18,7 @@ DELETE FROM division_members; ALTER TABLE division_members AUTO_INCREMENT = 1;
 DELETE FROM divisions; ALTER TABLE divisions AUTO_INCREMENT = 1;
 DELETE FROM users; ALTER TABLE users AUTO_INCREMENT = 1;
 SET FOREIGN_KEY_CHECKS = 1;
+START TRANSACTION;
 insert into users (id, name, email, password, must_change_password, created_at, updated_at) values (1, 'Mira', 'mira@arcbyte.dev', 'pbkdf2_sha256$100000$aYcZ4HbhItQTTOEf14sASQ==$6YMHsCe+OdE3SEMDxafk9UPvpgBl6B4hkcKWIFgoEXA=', 0, UTC_TIMESTAMP(), UTC_TIMESTAMP());
 insert into users (id, name, email, password, must_change_password, created_at, updated_at) values (2, 'Ana', 'ana@arcbyte.dev', 'pbkdf2_sha256$100000$aYcZ4HbhItQTTOEf14sASQ==$6YMHsCe+OdE3SEMDxafk9UPvpgBl6B4hkcKWIFgoEXA=', 0, UTC_TIMESTAMP(), UTC_TIMESTAMP());
 insert into users (id, name, email, password, must_change_password, created_at, updated_at) values (3, 'Budi', 'budi@arcbyte.dev', 'pbkdf2_sha256$100000$aYcZ4HbhItQTTOEf14sASQ==$6YMHsCe+OdE3SEMDxafk9UPvpgBl6B4hkcKWIFgoEXA=', 0, UTC_TIMESTAMP(), UTC_TIMESTAMP());
@@ -189,3 +190,4 @@ insert into notifications (id, type, notifiable_type, notifiable_id, data, read_
 insert into personal_tasks (id, user_id, title, note, status, priority_level, due_date, completed_at, created_at, updated_at) values (1, 1, 'Buy domain', null, 'todo', 2, TIMESTAMP(DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR)) - INTERVAL 7 HOUR + INTERVAL 3 DAY, null, UTC_TIMESTAMP(), UTC_TIMESTAMP());
 insert into personal_tasks (id, user_id, title, note, status, priority_level, due_date, completed_at, created_at, updated_at) values (2, 1, 'Book dentist', null, 'in_progress', 2, TIMESTAMP(DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR)) - INTERVAL 7 HOUR + INTERVAL 0 DAY, null, UTC_TIMESTAMP(), UTC_TIMESTAMP());
 insert into personal_tasks (id, user_id, title, note, status, priority_level, due_date, completed_at, created_at, updated_at) values (3, 1, 'Buy groceries', null, 'done', 2, TIMESTAMP(DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR)) - INTERVAL 7 HOUR + INTERVAL -1 DAY, TIMESTAMP(DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR)) - INTERVAL 7 HOUR + INTERVAL -1 DAY, UTC_TIMESTAMP(), UTC_TIMESTAMP());
+COMMIT;
