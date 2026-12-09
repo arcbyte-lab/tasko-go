@@ -640,6 +640,10 @@ func (s *server) cloneProject(c fiber.Ctx) error {
 	if copyMode == "assignees" {
 		assignee = "CASE WHEN EXISTS (SELECT 1 FROM project_members m WHERE m.project_id = ? AND m.user_id = src.assignee_id) THEN src.assignee_id END"
 	}
+	// The copies take the division's next codes: see lockDivision.
+	if err := lockDivision(tx, source.DivisionID); err != nil {
+		return err
+	}
 	// A sub-task's new parent is the newest top-level task in the copy.
 	var lastTop int64
 	for _, t := range live {
