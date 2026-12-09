@@ -75,32 +75,21 @@ func dropAllTables(db *sql.DB) error {
 	return nil
 }
 
-// resetDB empties every table but migrations and resets the ids, as
-// tasko-cloudflare's apply-migrations.ts does before each test.
-// ponytail: the seed is added here by v2-A27.
+// resetDB empties every table but migrations, resets the ids and seeds
+// seed.sql, as tasko-cloudflare's apply-migrations.ts does before each test.
 func resetDB(t *testing.T) {
 	t.Helper()
-	names, err := tableNames(testDB)
-	if err != nil {
-		t.Fatal(err)
-	}
 	conn, err := testDB.Conn(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer conn.Close()
-	exec := func(q string) {
-		if _, err := conn.ExecContext(t.Context(), q); err != nil {
-			t.Fatal(err)
-		}
+	if err := emptyTables(t.Context(), conn); err != nil {
+		t.Fatal(err)
 	}
-	exec("SET FOREIGN_KEY_CHECKS = 0")
-	for _, n := range names {
-		if n != "migrations" {
-			exec("TRUNCATE TABLE `" + n + "`")
-		}
+	if err := execSeed(t.Context(), conn, "seed.sql"); err != nil {
+		t.Fatal(err)
 	}
-	exec("SET FOREIGN_KEY_CHECKS = 1")
 }
 
 // call sends a request to the app, as token's user when token is not empty,
@@ -207,33 +196,33 @@ func TestSchemaKeepsD1Rules(t *testing.T) {
 			t.Fatalf("%s: %v", q, err)
 		}
 	}
-	mustExec("INSERT INTO users (id, name, email, password) VALUES (1, 'Mira', 'mira@arcbyte.dev', 'x'), (2, 'Ana', 'ana@arcbyte.dev', 'x')")
-	mustExec("INSERT INTO divisions (id, prefix, name, slug) VALUES (1, 'IT', 'Tech', 'tech')")
-	mustExec("INSERT INTO projects (id, name, creator_id, division_id) VALUES (1, 'Launch', 1, 1)")
-	mustExec("INSERT INTO project_members (project_id, user_id, role) VALUES (1, 1, 'owner'), (1, 2, 'member')")
+	mustExec("INSERT INTO users (id, name, email, password) VALUES (101, 'Xena', 'xena@example.com', 'x'), (102, 'Yara', 'yara@example.com', 'x')")
+	mustExec("INSERT INTO divisions (id, prefix, name, slug) VALUES (101, 'XX', 'xx', 'xx')")
+	mustExec("INSERT INTO projects (id, name, creator_id, division_id) VALUES (101, 'Launch', 101, 101)")
+	mustExec("INSERT INTO project_members (project_id, user_id, role) VALUES (101, 101, 'owner'), (101, 102, 'member')")
 
-	if _, err := testDB.Exec("INSERT INTO users (name, email, password) VALUES ('Mira 2', 'MIRA@arcbyte.dev', 'x')"); err == nil {
+	if _, err := testDB.Exec("INSERT INTO users (name, email, password) VALUES ('Xena 2', 'XENA@example.com', 'x')"); err == nil {
 		t.Error("an email that differs only in case was accepted; MySQL's collation compares emails ignoring case, as D1's queries do with collate nocase")
 	}
-	if _, err := testDB.Exec("UPDATE project_members SET role = 'owner' WHERE user_id = 2"); err == nil {
+	if _, err := testDB.Exec("UPDATE project_members SET role = 'owner' WHERE user_id = 102"); err == nil {
 		t.Error("a second owner was accepted (0023: exactly one owner)")
 	}
-	if _, err := testDB.Exec("INSERT INTO tasks (code, division_id, creator_id, name, required_proof_type) VALUES ('IT-0001', 1, 1, 'x', 'video')"); err == nil {
+	if _, err := testDB.Exec("INSERT INTO tasks (code, division_id, creator_id, name, required_proof_type) VALUES ('XX-0001', 101, 101, 'x', 'video')"); err == nil {
 		t.Error("a proof rule other than image, file or link was accepted")
 	}
 
-	mustExec("INSERT INTO tasks (code, division_id, creator_id, name, due_date) VALUES ('IT-0001', 1, 1, 'x', '2026-12-09 02:00:00')")
+	mustExec("INSERT INTO tasks (code, division_id, creator_id, name, due_date) VALUES ('XX-0001', 101, 101, 'x', '2026-12-09 02:00:00')")
 	var due, status string
 	var priority int
-	if err := testDB.QueryRow("SELECT due_date, status, priority_level FROM tasks WHERE code = 'IT-0001'").Scan(&due, &status, &priority); err != nil {
+	if err := testDB.QueryRow("SELECT due_date, status, priority_level FROM tasks WHERE code = 'XX-0001'").Scan(&due, &status, &priority); err != nil {
 		t.Fatal(err)
 	}
 	if due != "2026-12-09 02:00:00" || status != "waiting" || priority != 2 {
 		t.Errorf("task = %q %q %d, want D1's text date and defaults", due, status, priority)
 	}
 	var start string
-	mustExec("UPDATE projects SET start_date = '2026-12-09' WHERE id = 1")
-	if err := testDB.QueryRow("SELECT start_date FROM projects WHERE id = 1").Scan(&start); err != nil {
+	mustExec("UPDATE projects SET start_date = '2026-12-09' WHERE id = 101")
+	if err := testDB.QueryRow("SELECT start_date FROM projects WHERE id = 101").Scan(&start); err != nil {
 		t.Fatal(err)
 	}
 	if start != "2026-12-09" {

@@ -2,3 +2,5 @@
 /tasko-go
 *.exe
 .env
+users.json
+users.sql
