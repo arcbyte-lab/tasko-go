@@ -29,40 +29,57 @@ import (
 var seedFiles embed.FS
 
 // emptyTables empties every table but migrations and resets their ids.
-// DELETE and a reset are four times faster than TRUNCATE on small tables,
-// which matters as it runs before every test.
+// It runs before every test, so it is kept quick: one transaction for the
+// DELETEs, and an id reset (a DDL statement, which commits on its own) only
+// where the counter has moved.
 func emptyTables(ctx context.Context, conn *sql.Conn) error {
-	rows, err := conn.QueryContext(ctx, "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' AND table_name <> 'migrations'")
+	// Fresh counters, not the cached statistics information_schema shows by default.
+	if _, err := conn.ExecContext(ctx, "SET SESSION information_schema_stats_expiry = 0"); err != nil {
+		return err
+	}
+	rows, err := conn.QueryContext(ctx, `SELECT table_name, COALESCE(auto_increment, 1) > 1 FROM information_schema.tables
+		WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' AND table_name <> 'migrations'`)
 	if err != nil {
 		return err
 	}
 	var q strings.Builder
-	q.WriteString("SET FOREIGN_KEY_CHECKS = 0;")
+	var reset []string
+	q.WriteString("SET FOREIGN_KEY_CHECKS = 0; START TRANSACTION;")
 	for rows.Next() {
 		var n string
-		if err := rows.Scan(&n); err != nil {
+		var moved bool
+		if err := rows.Scan(&n, &moved); err != nil {
 			rows.Close()
 			return err
 		}
-		q.WriteString(" DELETE FROM `" + n + "`; ALTER TABLE `" + n + "` AUTO_INCREMENT = 1;")
+		q.WriteString(" DELETE FROM `" + n + "`;")
+		if moved {
+			reset = append(reset, n)
+		}
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return err
+	}
+	q.WriteString(" COMMIT;")
+	for _, n := range reset {
+		q.WriteString(" ALTER TABLE `" + n + "` AUTO_INCREMENT = 1;")
 	}
 	q.WriteString(" SET FOREIGN_KEY_CHECKS = 1")
 	_, err = conn.ExecContext(ctx, q.String())
 	return err
 }
 
-// execSeed runs embedded seed files, in order, on conn.
+// execSeed runs embedded seed files, in order, on conn, each in one
+// transaction: one commit instead of one per INSERT, which is most of the
+// time a seed takes.
 func execSeed(ctx context.Context, conn *sql.Conn, names ...string) error {
 	for _, n := range names {
 		body, err := seedFiles.ReadFile("seed/" + n)
 		if err != nil {
 			return err
 		}
-		if _, err := conn.ExecContext(ctx, string(body)); err != nil {
+		if _, err := conn.ExecContext(ctx, "START TRANSACTION;\n"+string(body)+"\nCOMMIT;"); err != nil {
 			return fmt.Errorf("%s: %w", n, err)
 		}
 	}
@@ -470,6 +487,8 @@ func variantsSQL(v *variants) (*variantsOut, error) {
 		add("DELETE FROM " + t + "; ALTER TABLE " + t + " AUTO_INCREMENT = 1;")
 	}
 	add("SET FOREIGN_KEY_CHECKS = 1;")
+	// One commit for every insert below, not one each.
+	add("START TRANSACTION;")
 
 	for i, u := range v.kinds["users"] {
 		mcp := 0
@@ -646,6 +665,8 @@ func variantsSQL(v *variants) (*variantsOut, error) {
 			i+1, q(ref("personalTasks", "owner", t)), q(t.get("title")), q(t.get("note")), q(t.get("status")), q(or(t.get("priority"), 2)),
 			sqlDay(t.get("dueInDays")), daysAgoAsDay(t.get("completedDaysAgo")), sqlNow, sqlNow))
 	}
+
+	add("COMMIT;")
 
 	// The same cases with integer ids; `slug` keeps the readable name for tests.
 	out.fixture = newObject()

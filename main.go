@@ -74,12 +74,16 @@ func envOr(key, fallback string) string {
 }
 
 // openDB opens MySQL the way the SQL expects it: UTC, dates read back as the
-// text D1 stored ('YYYY-MM-DD HH:MM:SS'), and several statements per Exec for
-// the migrations and the seed.
+// text D1 stored ('YYYY-MM-DD HH:MM:SS'), rows matched counted as D1 counts
+// them, and several statements per Exec for the migrations and the seed.
 func openDB(cfg *mysql.Config) (*sql.DB, error) {
 	cfg = cfg.Clone()
 	cfg.ParseTime = false
 	cfg.MultiStatements = true
+	// RowsAffected counts the rows a statement matched, not only those whose
+	// values changed: D1's changes() does, and the routes rely on it (marking
+	// a read notification read again is a 204, not a 404).
+	cfg.ClientFoundRows = true
 	if cfg.Params == nil {
 		cfg.Params = map[string]string{}
 	}
@@ -176,6 +180,12 @@ func newApp(s *server) *fiber.App {
 	app.Post("/me/password", s.changePassword)
 	app.Patch("/me", s.patchMe)
 	app.Get("/users", s.searchUsers)
+	app.Get("/tabs", s.getTabs)
+	app.Get("/tabs/:kind/:id/tasks", s.getTabTasks)
+	app.Get("/tabs/:kind/:id/members", s.getTabMembers)
+	app.Get("/notifications", s.getNotifications)
+	app.Post("/notifications/read-all", s.readAllNotifications)
+	app.Post("/notifications/:id/read", s.readNotification)
 
 	// Last: whatever no route took.
 	app.Use(func(c fiber.Ctx) error { return errNoRoute })

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http/httptest"
 	"os"
 	"testing"
@@ -142,8 +143,9 @@ func TestMigrateAppliesTheBaselineOnce(t *testing.T) {
 	if err := testDB.QueryRow("SELECT COUNT(*) FROM migrations").Scan(&applied); err != nil {
 		t.Fatal(err)
 	}
-	if applied != 1 {
-		t.Fatalf("migrations applied = %d, want 1", applied)
+	files, _ := fs.Glob(migrations, "migrations/*.sql")
+	if applied != len(files) {
+		t.Fatalf("migrations applied = %d, want %d", applied, len(files))
 	}
 	names, err := tableNames(testDB)
 	if err != nil {
@@ -159,8 +161,8 @@ func TestMigrateAppliesTheBaselineOnce(t *testing.T) {
 	if err := testDB.QueryRow("SELECT COUNT(*) FROM migrations").Scan(&applied); err != nil {
 		t.Fatal(err)
 	}
-	if applied != 1 {
-		t.Fatalf("after a second run, migrations applied = %d, want 1", applied)
+	if applied != len(files) {
+		t.Fatalf("after a second run, migrations applied = %d, want %d", applied, len(files))
 	}
 }
 

@@ -334,10 +334,9 @@ func TestMustChangePasswordBlocksAllButMeThePasswordChangeAndLogout(t *testing.T
 	resetDB(t)
 	mustExec(t, "UPDATE users SET must_change_password = 1 WHERE id = 1")
 	token := login(t, "mira@arcbyte.dev")
-	// tasko-cloudflare checks /tabs; it comes in v2-A29, so /users stands in.
-	status, body := call(t, "GET", "/users", token, nil)
+	status, body := call(t, "GET", "/tabs", token, nil)
 	if status != 403 || body != `{"error":"password_change_required"}` {
-		t.Errorf("/users = %d %s", status, body)
+		t.Errorf("/tabs = %d %s", status, body)
 	}
 	if s, _ := call(t, "PATCH", "/me", token, map[string]string{"name": "M"}); s != 403 {
 		t.Errorf("PATCH /me = %d, want 403", s)
@@ -348,8 +347,8 @@ func TestMustChangePasswordBlocksAllButMeThePasswordChangeAndLogout(t *testing.T
 	if s := changePassword(t, token, map[string]string{"current": "password", "new": "new-password"}); s != 204 {
 		t.Fatalf("change = %d", s)
 	}
-	if s, _ := call(t, "GET", "/users", token, nil); s != 200 {
-		t.Errorf("/users after the change = %d", s)
+	if s, _ := call(t, "GET", "/tabs", token, nil); s != 200 {
+		t.Errorf("/tabs after the change = %d", s)
 	}
 	if _, me := call(t, "GET", "/me", token, nil); !strings.Contains(me, `"mustChangePassword":false`) {
 		t.Errorf("/me = %s", me)
