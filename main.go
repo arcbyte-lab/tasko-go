@@ -171,6 +171,8 @@ func newApp(s *server) *fiber.App {
 	// Logout checks its own token and comes before the password-change
 	// check, so a user who must change it can still log out (0037).
 	app.Post("/auth/logout", s.requireUser, s.logout)
+	// A signed link is its own permission (A5), so files are served before login.
+	app.Get("/media/files/:id", s.serveMediaFile)
 	// Every route below needs a login, and unknown paths too, as in Hono:
 	// without a token they are 401, not 404.
 	app.Use(s.requireUser)
@@ -213,6 +215,15 @@ func newApp(s *server) *fiber.App {
 	app.Post("/projects/:id/members", s.addMember)
 	app.Patch("/projects/:id/members/:userId", s.setMemberRole)
 	app.Delete("/projects/:id/members/:userId", s.removeMember)
+	app.Get("/tasks/:id/activity", s.taskLog)
+	app.Get("/projects/:id/activity", s.projectLog)
+	app.Get("/divisions/:id/activity", s.divisionLog)
+	app.Get("/users/:id/activity", s.userLog)
+	app.Get("/discussions", s.getDiscussions)
+	app.Post("/discussions/:id/read", s.readDiscussion)
+	app.Get("/media/folders", s.mediaFolders)
+	app.Get("/media/folders/:kind/:id", s.mediaFolder)
+	app.Get("/media/tasks/:id/files", s.taskFiles)
 
 	// Last: whatever no route took.
 	app.Use(func(c fiber.Ctx) error { return errNoRoute })
