@@ -92,6 +92,20 @@ func resetDB(t *testing.T) {
 	}
 }
 
+// login answers a token for email, whose password is "password".
+func login(t *testing.T, email string) string {
+	t.Helper()
+	status, body := call(t, "POST", "/auth/login", "", map[string]string{"email": email, "password": "password"})
+	if status != 200 {
+		t.Fatalf("login %s = %d %s", email, status, body)
+	}
+	var out struct{ Token string }
+	if err := json.Unmarshal([]byte(body), &out); err != nil || out.Token == "" {
+		t.Fatalf("login %s: %s", email, body)
+	}
+	return out.Token
+}
+
 // call sends a request to the app, as token's user when token is not empty,
 // with body as JSON when it is not nil. It answers the status and the body.
 func call(t *testing.T, method, path, token string, body any) (int, string) {
@@ -158,10 +172,16 @@ func TestHealth(t *testing.T) {
 }
 
 func TestNoRouteIsHonosNotFound(t *testing.T) {
+	resetDB(t)
+	token := login(t, "mira@arcbyte.dev")
 	for _, tc := range []struct{ method, path string }{{"GET", "/nope"}, {"POST", "/"}} {
-		status, body := call(t, tc.method, tc.path, "", nil)
+		status, body := call(t, tc.method, tc.path, token, nil)
 		if status != 404 || body != "404 Not Found" {
 			t.Errorf("%s %s = %d %q, want 404 \"404 Not Found\"", tc.method, tc.path, status, body)
+		}
+		// Hono checks the token first: without one, an unknown path is 401.
+		if status, _ := call(t, tc.method, tc.path, "", nil); status != 401 {
+			t.Errorf("%s %s without a token = %d, want 401", tc.method, tc.path, status)
 		}
 	}
 }
