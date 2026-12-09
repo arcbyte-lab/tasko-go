@@ -18,8 +18,9 @@ import (
 // settings (.env) with TEST_DB_NAME as the database, DB_NAME + "_test" by
 // default.
 var (
-	testDB  *sql.DB
-	testApp *fiber.App
+	testDB       *sql.DB
+	testApp      *fiber.App
+	testMediaDir string
 )
 
 func TestMain(m *testing.M) {
@@ -42,8 +43,16 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	testDB = db
-	testApp = newApp(&server{db: db, cfg: config{mediaDir: os.TempDir(), mediaURLKey: "test-media-key"}})
-	os.Exit(m.Run())
+	mediaDir, err := os.MkdirTemp("", "tasko-media-")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	testMediaDir = mediaDir
+	testApp = newApp(&server{db: db, cfg: config{mediaDir: mediaDir, mediaURLKey: "test-media-key"}})
+	code := m.Run()
+	os.RemoveAll(mediaDir)
+	os.Exit(code)
 }
 
 func tableNames(db *sql.DB) ([]string, error) {
