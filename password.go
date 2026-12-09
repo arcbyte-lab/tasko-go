@@ -35,7 +35,9 @@ func verifyPassword(password, stored string) bool {
 		return false
 	}
 	iterations, err := strconv.Atoi(parts[1])
-	if err != nil || iterations < 1 {
+	// Workers' PBKDF2 refuses more than 100,000 iterations, so a hash with
+	// more never verified in tasko-cloudflare; it doesn't here either.
+	if err != nil || iterations < 1 || iterations > passwordIterations {
 		return false
 	}
 	salt, err1 := base64.StdEncoding.DecodeString(parts[2])

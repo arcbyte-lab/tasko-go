@@ -161,8 +161,21 @@ type server struct {
 func newApp(s *server) *fiber.App {
 	app := fiber.New(fiber.Config{ErrorHandler: errorHandler})
 
-	// Public: a health check for uptime probes.
+	// Public: a health check for uptime probes, and login.
 	app.Get("/", func(c fiber.Ctx) error { return c.JSON(fiber.Map{"ok": true}) })
+	app.Post("/auth/login", s.login)
+	// Logout checks its own token and comes before the password-change
+	// check, so a user who must change it can still log out (0037).
+	app.Post("/auth/logout", s.requireUser, s.logout)
+	// Every route below needs a login, and unknown paths too, as in Hono:
+	// without a token they are 401, not 404.
+	app.Use(s.requireUser)
+	app.Use(requirePasswordChanged)
+
+	app.Get("/me", getMe)
+	app.Post("/me/password", s.changePassword)
+	app.Patch("/me", s.patchMe)
+	app.Get("/users", s.searchUsers)
 
 	// Last: whatever no route took.
 	app.Use(func(c fiber.Ctx) error { return errNoRoute })
