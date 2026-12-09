@@ -40,9 +40,9 @@ func sha256Hex(s string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// readBody is c.req.json() in Hono, with a bad body as nil: the fields as
+// readLooseBody is c.req.json() in Hono, with a bad body as nil: the fields as
 // raw JSON, so a handler can tell a missing field from a null or a number.
-func readBody(c fiber.Ctx) map[string]json.RawMessage {
+func readLooseBody(c fiber.Ctx) map[string]json.RawMessage {
 	var body map[string]json.RawMessage
 	if json.Unmarshal(c.Body(), &body) != nil {
 		return nil
@@ -67,7 +67,7 @@ func viewer(c fiber.Ctx) user       { return c.Locals("user").(user) }
 func viewerToken(c fiber.Ctx) int64 { return c.Locals("tokenId").(int64) }
 
 func (s *server) login(c fiber.Ctx) error {
-	body := readBody(c)
+	body := readLooseBody(c)
 	email, ok1 := stringField(body, "email")
 	password, ok2 := stringField(body, "password")
 	if !ok1 || !ok2 {
@@ -172,7 +172,7 @@ func getMe(c fiber.Ctx) error { return c.JSON(viewer(c)) }
 // changePassword keeps this login, signs out every other one, and clears
 // must_change_password.
 func (s *server) changePassword(c fiber.Ctx) error {
-	body := readBody(c)
+	body := readLooseBody(c)
 	current, ok1 := stringField(body, "current")
 	next, ok2 := stringField(body, "new")
 	if !ok1 || !ok2 {
@@ -234,7 +234,7 @@ var emailPattern = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`)
 // ends every login of the user, this one too (0039); a name alone doesn't.
 // Role and division are set by an admin, so anything else is ignored.
 func (s *server) patchMe(c fiber.Ctx) error {
-	body := readBody(c)
+	body := readLooseBody(c)
 	u := viewer(c)
 	field := func(key, current string) string {
 		if _, present := body[key]; !present {
