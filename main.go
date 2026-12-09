@@ -169,7 +169,15 @@ func newApp(s *server) *fiber.App {
 	return app
 }
 
+// main serves the API; `seed` and `users` are the dev tools in seed.go and
+// users.go.
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "users" {
+		if err := usersCommand(os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	cfg := configFromEnv()
 	db, err := openDB(cfg.db)
 	if err != nil {
@@ -177,6 +185,15 @@ func main() {
 	}
 	if err := migrate(db); err != nil {
 		log.Fatal(err)
+	}
+	if len(os.Args) > 1 {
+		if os.Args[1] != "seed" {
+			log.Fatalf("unknown command %q: seed, users, or none to serve", os.Args[1])
+		}
+		if err := seedCommand(db, cfg.mediaDir, os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
 	}
 	log.Fatal(newApp(&server{db: db, cfg: cfg}).Listen(cfg.host + ":" + cfg.port))
 }

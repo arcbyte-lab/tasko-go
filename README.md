@@ -35,6 +35,24 @@ sets the MySQL session to UTC and reads dates as text itself.
 With the app on the Android emulator: `adb reverse tcp:9000 tcp:9000` and
 `--dart-define=API_URL=http://localhost:9000`.
 
+## Seed data
+
+Both commands empty every table first.
+
+```sh
+go run . seed                         # seed/seed.sql, cases.sql, calendar.sql
+go run . seed variants                # seed/variants.json, and its sample media into MEDIA_DIR
+go run . seed variants ../tasko-flutter   # also writes the app's fixtures/variants.json
+```
+
+`seed variants` also rewrites `seed/variants.sql`, the SQL it ran. Every
+seeded user's password is "password". "Today" is the team's day (UTC+7),
+stored as UTC.
+
+Real users: `go run . users users.json > users.sql` (see `users.go` for the
+format), then run `users.sql` in MySQL. Passwords it makes up go to stderr.
+`users.json` and `users.sql` are ignored by git; delete them once applied.
+
 ## Test
 
 ```sh
