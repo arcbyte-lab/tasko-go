@@ -1,0 +1,4 @@
+/media/
+/tasko-go
+*.exe
+.env
