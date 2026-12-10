@@ -1,8 +1,8 @@
 # tasko-go
 
-The Tasko v2 API in Go: Fiber v3 and MySQL 8. It is being ported from
-[tasko-cloudflare](https://github.com/arcbyte-lab/tasko-cloudflare) (Hono, D1)
-and answers the same routes with the same JSON, so the app only changes
+The Tasko v2 API in Go: Fiber v3 and MySQL 8. It was ported from
+[tasko-cloudflare](https://github.com/arcbyte-lab/tasko-cloudflare) (Hono, D1),
+now frozen for reference, and answers the same routes with the same JSON, so the app only changes
 `API_URL`. The plan and its tickets (v2-A26 to A34):
 [arcbyte `ideas/tasko/hacker/tasko-go-migration-plan.md`](https://github.com/arcbyte-lab/arcbyte/blob/main/ideas/tasko/hacker/tasko-go-migration-plan.md).
 
