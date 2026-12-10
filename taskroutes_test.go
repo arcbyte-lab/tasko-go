@@ -534,6 +534,7 @@ func TestStatusTeamOpenToDone(t *testing.T) {
 func TestStatusTeamOpenToReviewWithItsLink(t *testing.T) {
 	resetDB(t)
 	mustExec(t, "UPDATE tasks SET status = 'done' WHERE parent_id = 5") // its sub-tasks first (0028)
+	mustExec(t, "UPDATE tasks SET required_proof_type = 'link' WHERE id = 5") // an Image task takes an upload (v2-A18)
 	s, got := tick(t, asUser(t, "mira"), "/tasks/5", "review", m{"proofUrl": " https://drive.google.com/file/d/abc/view "})
 	if s != 200 || got["status"] != "review" {
 		t.Fatalf("= %d %v", s, got)
@@ -549,6 +550,7 @@ func TestStatusTeamOpenToReviewWithItsLink(t *testing.T) {
 func TestStatusReviewWithoutAnHTTPProofLinkIs400(t *testing.T) {
 	resetDB(t)
 	mira := asUser(t, "mira")
+	mustExec(t, "UPDATE tasks SET required_proof_type = 'link' WHERE id = 5") // an Image task takes an upload (v2-A18)
 	for _, extra := range []m{{}, {"proofUrl": ""}, {"proofUrl": "not a link"}, {"proofUrl": "javascript:alert(1)"}, {"proofUrl": 5}} {
 		if s, _ := tick(t, mira, "/tasks/5", "review", extra); s != 400 {
 			t.Errorf("%v = %d", extra, s)

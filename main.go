@@ -164,8 +164,9 @@ type server struct {
 }
 
 func newApp(s *server) *fiber.App {
-	// The body limit is well above a 5 MB photo (PUT /me/avatar), so a
-	// phone's full-size photo still gets the route's 413 and its message.
+	// The body limit is well above a 5 MB photo (PUT /me/avatar) and a
+	// 10 MB proof (POST /tasks/:id/proof), so a phone's full-size photo
+	// still gets the route's 413 and its message.
 	// Past it, Fiber drops the connection without an answer.
 	app := fiber.New(fiber.Config{ErrorHandler: errorHandler, BodyLimit: 32 << 20})
 
@@ -200,6 +201,7 @@ func newApp(s *server) *fiber.App {
 	app.Patch("/personal-tasks/:id/subtasks/:subId", s.editPersonalSubtask)
 	app.Delete("/personal-tasks/:id/subtasks/:subId", s.deletePersonalSubtask)
 	app.Patch("/tasks/:id/status", s.moveTask)
+	app.Post("/tasks/:id/proof", s.postProof)
 	app.Patch("/personal-tasks/:id/status", s.movePersonalTask)
 	app.Get("/tasks/:id", s.getTask)
 	app.Get("/tasks/:id/detail", s.taskDetail)
