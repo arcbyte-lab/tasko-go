@@ -164,7 +164,10 @@ type server struct {
 }
 
 func newApp(s *server) *fiber.App {
-	app := fiber.New(fiber.Config{ErrorHandler: errorHandler})
+	// The body limit is well above a 5 MB photo (PUT /me/avatar), so a
+	// phone's full-size photo still gets the route's 413 and its message.
+	// Past it, Fiber drops the connection without an answer.
+	app := fiber.New(fiber.Config{ErrorHandler: errorHandler, BodyLimit: 32 << 20})
 
 	// Public: a health check for uptime probes, and login.
 	app.Get("/", func(c fiber.Ctx) error { return c.JSON(fiber.Map{"ok": true}) })
@@ -179,7 +182,8 @@ func newApp(s *server) *fiber.App {
 	app.Use(s.requireUser)
 	app.Use(requirePasswordChanged)
 
-	app.Get("/me", getMe)
+	app.Get("/me", s.getMe)
+	app.Put("/me/avatar", s.putAvatar)
 	app.Post("/me/password", s.changePassword)
 	app.Patch("/me", s.patchMe)
 	app.Get("/users", s.searchUsers)

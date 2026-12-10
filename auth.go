@@ -98,7 +98,7 @@ func (s *server) login(c fiber.Ctx) error {
 	}
 	// Enforced by requirePasswordChanged until POST /me/password clears it.
 	u.MustChangePassword = mcp == 1
-	return c.JSON(fiber.Map{"token": token, "user": u})
+	return c.JSON(fiber.Map{"token": token, "user": s.signedUser(c, u)})
 }
 
 // tokenPattern is the token Hono's bearerAuth accepts.
@@ -167,7 +167,6 @@ func (s *server) logout(c fiber.Ctx) error {
 	return c.SendStatus(204)
 }
 
-func getMe(c fiber.Ctx) error { return c.JSON(viewer(c)) }
 
 // changePassword keeps this login, signs out every other one, and clears
 // must_change_password.
@@ -277,7 +276,7 @@ func (s *server) patchMe(c fiber.Ctx) error {
 		return err
 	}
 	u.Name, u.Email = name, email
-	return c.JSON(u)
+	return c.JSON(s.signedUser(c, u))
 }
 
 type userRef struct {

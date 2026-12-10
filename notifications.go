@@ -99,14 +99,14 @@ type notification struct {
 	ID        string  `json:"id"`
 	Text      string  `json:"text"`
 	CreatedAt *string `json:"createdAt"`
-	Actor     *idName `json:"actor"`
+	Actor     *person `json:"actor"`
 	ReadAt    *string `json:"readAt"`
 	TaskID    *int64  `json:"taskId"`
 	ProjectID *int64  `json:"projectId"`
 }
 
 func (s *server) getNotifications(c fiber.Ctx) error {
-	rows, err := s.db.Query(`SELECT n.id, n.type, n.data, n.created_at, n.read_at, u.id, u.name
+	rows, err := s.db.Query(`SELECT n.id, n.type, n.data, n.created_at, n.read_at, u.id, u.name, u.avatar
 		FROM notifications n LEFT JOIN users u ON u.id = CAST(JSON_EXTRACT(n.data, '$.actorId') AS SIGNED)
 		WHERE n.notifiable_type = 'user' AND n.notifiable_id = ?
 		ORDER BY n.created_at DESC, n.seq DESC
@@ -120,8 +120,8 @@ func (s *server) getNotifications(c fiber.Ctx) error {
 		var n notification
 		var kind, raw string
 		var actorID *int64
-		var actorName *string
-		if err := rows.Scan(&n.ID, &kind, &raw, &n.CreatedAt, &n.ReadAt, &actorID, &actorName); err != nil {
+		var actorName, actorAvatar *string
+		if err := rows.Scan(&n.ID, &kind, &raw, &n.CreatedAt, &n.ReadAt, &actorID, &actorName, &actorAvatar); err != nil {
 			return err
 		}
 		var data notificationData
@@ -140,7 +140,7 @@ func (s *server) getNotifications(c fiber.Ctx) error {
 			n.TaskID, n.ProjectID = data.TaskID, data.ProjectID
 		}
 		if actorID != nil {
-			n.Actor = &idName{ID: *actorID, Name: *actorName}
+			n.Actor = &person{*actorID, *actorName, s.avatarURL(c, *actorID, actorAvatar)}
 		}
 		n.CreatedAt, n.ReadAt = iso(n.CreatedAt), iso(n.ReadAt)
 		list = append(list, n)

@@ -36,7 +36,7 @@ func (s *server) getDiscussions(c fiber.Ctx) error {
 			COALESCE(t.project_id, t.division_id),
 			COALESCE((SELECT p.name FROM projects p WHERE p.id = t.project_id), (SELECT d.name FROM divisions d WHERE d.id = t.division_id)),
 			COALESCE((SELECT p.status = 'cancelled' FROM projects p WHERE p.id = t.project_id), 0),
-			u.id, u.name, COALESCE(c.comment, ''), c.created_at,
+			u.id, u.name, u.avatar, COALESCE(c.comment, ''), c.created_at,
 			(SELECT COUNT(*) FROM comments x
 				WHERE x.task_id = t.id AND x.deleted_at IS NULL AND x.user_id <> ?
 				AND x.created_at > COALESCE((SELECT r.last_read_at FROM discussion_reads r WHERE r.user_id = ? AND r.task_id = t.id), '1000-01-01'))
@@ -58,9 +58,10 @@ func (s *server) getDiscussions(c fiber.Ctx) error {
 		var d discussion
 		var readOnly int
 		if err := rows.Scan(&d.TaskID, &d.Code, &d.Name, &d.Tab.Kind, &d.Tab.ID, &d.Tab.Name, &readOnly,
-			&d.Last.Author.ID, &d.Last.Author.Name, &d.Last.Body, &d.Last.CreatedAt, &d.Unread); err != nil {
+			&d.Last.Author.ID, &d.Last.Author.Name, &d.Last.Author.Avatar, &d.Last.Body, &d.Last.CreatedAt, &d.Unread); err != nil {
 			return err
 		}
+		s.sign(c, &d.Last.Author)
 		d.ReadOnly = readOnly == 1
 		d.Last.CreatedAt = iso(d.Last.CreatedAt)
 		if d.Unread > 0 {

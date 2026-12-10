@@ -264,7 +264,7 @@ func signedURL(key, origin, id string, now time.Time) string {
 	return fmt.Sprintf("%s/media/files/%s?exp=%d&sig=%s", origin, id, exp, signature(key, fmt.Sprintf("%s.%d", id, exp)))
 }
 
-var mediaFileID = regexp.MustCompile(`^(attachment|proof)-[0-9]+$`)
+var mediaFileID = regexp.MustCompile(`^(attachment|proof|avatar)-[0-9]+$`)
 
 // serveMediaFile serves a file to whoever holds a link signed above.
 // Public: the signature is the permission, checked when the link was made.
@@ -283,6 +283,9 @@ func (s *server) serveMediaFile(c fiber.Ctx) error {
 	query := "SELECT file, original_name, mime FROM attachments WHERE id = ?"
 	if source == "proof" {
 		query = "SELECT file, original_name, NULL FROM proofs WHERE id = ?"
+	}
+	if source == "avatar" {
+		query = "SELECT COALESCE(avatar, ''), NULL, NULL FROM users WHERE id = ?"
 	}
 	var file string
 	var original, mimeType *string

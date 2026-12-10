@@ -165,6 +165,7 @@ type schedule struct {
 	CreatorID         int64
 	AssigneeID        *int64
 	AssigneeName      *string
+	AssigneeAvatar    *string
 	Name              string
 	Description       *string
 	PriorityLevel     int64
@@ -181,13 +182,13 @@ type schedule struct {
 	CreatedAt         *string
 }
 
-const scheduleColumns = `r.id, r.division_id, r.creator_id, r.assignee_id, u.name, r.name, r.description, r.priority_level, r.required_proof_type,
+const scheduleColumns = `r.id, r.division_id, r.creator_id, r.assignee_id, u.name, u.avatar, r.name, r.description, r.priority_level, r.required_proof_type,
 	r.frequency, r.schedule_days, r.due_time, r.status, r.paused_at, r.ends_on, r.ends_after, r.run_count, r.next_run_at, r.created_at
 	FROM recurring_tasks r LEFT JOIN users u ON u.id = r.assignee_id`
 
 func scanSchedule(row scanner) (*schedule, error) {
 	var s schedule
-	err := row.Scan(&s.ID, &s.DivisionID, &s.CreatorID, &s.AssigneeID, &s.AssigneeName, &s.Name, &s.Description, &s.PriorityLevel, &s.RequiredProofType,
+	err := row.Scan(&s.ID, &s.DivisionID, &s.CreatorID, &s.AssigneeID, &s.AssigneeName, &s.AssigneeAvatar, &s.Name, &s.Description, &s.PriorityLevel, &s.RequiredProofType,
 		&s.Frequency, &s.ScheduleDays, &s.DueTime, &s.Status, &s.PausedAt, &s.EndsOn, &s.EndsAfter, &s.RunCount, &s.NextRunAt, &s.CreatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -335,8 +336,9 @@ type scheduleOut struct {
 	ProofRule  *string `json:"proofRule"`
 	CreatorID  int64   `json:"creatorId"`
 	Assignee   *struct {
-		ID   int64   `json:"id"`
-		Name *string `json:"name"`
+		ID     int64   `json:"id"`
+		Name   *string `json:"name"`
+		Avatar *string `json:"avatar"`
 	} `json:"assignee"`
 	Rule      rule    `json:"rule"`
 	Status    string  `json:"status"`
@@ -347,14 +349,16 @@ type scheduleOut struct {
 	CreatedAt *string `json:"createdAt"`
 }
 
-func (s *schedule) out() scheduleOut {
+// out is the schedule as the API sends it; avatar signs the assignee's photo.
+func (s *schedule) out(avatar func(int64, *string) *string) scheduleOut {
 	o := scheduleOut{ID: s.ID, DivisionID: s.DivisionID, Name: s.Name, Note: s.Description, Priority: s.PriorityLevel, ProofRule: s.RequiredProofType,
 		CreatorID: s.CreatorID, Rule: s.rule(), NextRunAt: iso(s.NextRunAt), RunCount: s.RunCount, PausedAt: iso(s.PausedAt), CreatedAt: iso(s.CreatedAt)}
 	if s.AssigneeID != nil {
 		o.Assignee = &struct {
-			ID   int64   `json:"id"`
-			Name *string `json:"name"`
-		}{*s.AssigneeID, s.AssigneeName}
+			ID     int64   `json:"id"`
+			Name   *string `json:"name"`
+			Avatar *string `json:"avatar"`
+		}{*s.AssigneeID, s.AssigneeName, avatar(*s.AssigneeID, s.AssigneeAvatar)}
 	}
 	// Not started: active, with no occurrence yet.
 	switch {
@@ -570,7 +574,7 @@ func (srv *server) answerSchedule(c fiber.Ctx, id int64, status int) error {
 	if err != nil {
 		return err
 	}
-	return c.Status(status).JSON(s.out())
+	return c.Status(status).JSON(s.out(func(id int64, key *string) *string { return srv.avatarURL(c, id, key) }))
 }
 
 // listSchedules is a division's schedules: active (not started among them)
@@ -596,7 +600,7 @@ func (srv *server) listSchedules(c fiber.Ctx) error {
 		if err != nil {
 			return err
 		}
-		list = append(list, s.out())
+		list = append(list, s.out(func(id int64, key *string) *string { return srv.avatarURL(c, id, key) }))
 	}
 	if err := rows.Err(); err != nil {
 		return err
@@ -626,7 +630,7 @@ func (srv *server) getSchedule(c fiber.Ctx) error {
 		return err
 	}
 	// The schedule's fields, then canManage and occurrences, as {...toSchedule(s), canManage, occurrences}.
-	head, _ := json.Marshal(s.out())
+	head, _ := json.Marshal(s.out(func(id int64, key *string) *string { return srv.avatarURL(c, id, key) }))
 	tail, _ := json.Marshal(struct {
 		CanManage   bool   `json:"canManage"`
 		Occurrences []task `json:"occurrences"`
