@@ -211,3 +211,106 @@ func TestDeadlineRequestNeedsADateAndAReason(t *testing.T) {
 
 // --- schema-v2.test.ts: the constraints (the 0009 backfill was D1's
 // migration; tasko-go starts from the schema after it) ---
+
+// From create-and-review.test.ts: who reviews.
+
+// variantUser logs in the seed user whose name starts with who.
+func variantUser(t *testing.T, who string) string {
+	t.Helper()
+	return login(t, one[string](t, "SELECT email FROM users WHERE LOWER(name) LIKE ? ORDER BY id LIMIT 1", who+"%"))
+}
+
+func variantUserID(t *testing.T, who string) int64 {
+	return one[int64](t, "SELECT id FROM users WHERE LOWER(name) LIKE ? ORDER BY id LIMIT 1", who+"%")
+}
+
+// inReview: who creates a task in tab path for assignee with a link proof,
+// who sends it to review.
+func inReview(t *testing.T, who, path, assignee string) int64 {
+	t.Helper()
+	s, raw := send(t, variantUser(t, who), "POST", path+"/tasks", m{"name": "Check it", "priority": 2, "assigneeId": variantUserID(t, assignee), "proofRule": "link"})
+	if s != 201 {
+		t.Fatalf("create = %d %s", s, raw)
+	}
+	id := int64(taskOut(t, raw)["id"].(float64))
+	token := variantUser(t, assignee)
+	if s := status(t, token, "PATCH", fmt.Sprintf("/tasks/%d/status", id), m{"status": "inProgress"}); s != 200 {
+		t.Fatalf("start = %d", s)
+	}
+	if s, raw := send(t, token, "PATCH", fmt.Sprintf("/tasks/%d/status", id), m{"status": "review", "proofUrl": "https://example.com/p"}); s != 200 {
+		t.Fatalf("send = %d %s", s, raw)
+	}
+	return id
+}
+
+func approve(t *testing.T, who string, task int64) int {
+	return status(t, variantUser(t, who), "POST", fmt.Sprintf("/tasks/%d/reviews", task), m{"approve": true})
+}
+
+func TestWhoReviewsAProjectTaskItsCreatorEvenAsAPlainMember(t *testing.T) {
+	seedVariants(t)
+	task := inReview(t, "budi", fmt.Sprintf("/tabs/project/%d", idOfName(t, "projects", "tasko-web")), "rangga")
+	if s := approve(t, "budi", task); s != 200 {
+		t.Errorf("= %d", s)
+	}
+}
+
+func TestWhoReviewsAProjectTaskThePICOrTheOwner(t *testing.T) {
+	seedVariants(t)
+	web := idOfName(t, "projects", "tasko-web")
+	task := inReview(t, "budi", fmt.Sprintf("/tabs/project/%d", web), "rangga")
+	if s := approve(t, "dimas", task); s != 403 {
+		t.Errorf("a viewer = %d", s)
+	}
+	// Dimas made the project, but Mira owns it now: only the owner counts.
+	mustExec(t, "UPDATE projects SET creator_id = ? WHERE id = ?", idOfName(t, "users", "Dimas"), web)
+	if s := approve(t, "dimas", task); s != 403 {
+		t.Errorf("the project creator = %d", s)
+	}
+	if s := approve(t, "mira", task); s != 200 {
+		t.Errorf("the owner = %d", s)
+	}
+	other := inReview(t, "budi", fmt.Sprintf("/tabs/project/%d", web), "rangga")
+	if s := approve(t, "ana", other); s != 200 {
+		t.Errorf("the PIC = %d", s)
+	}
+}
+
+func TestWhoReviewsADivisionTask(t *testing.T) {
+	seedVariants(t)
+	tech := fmt.Sprintf("/tabs/division/%d", idOfName(t, "divisions", "tech"))
+	first := inReview(t, "budi", tech, "mira")
+	if s := approve(t, "rangga", first); s != 403 {
+		t.Errorf("a member = %d", s)
+	}
+	if s := approve(t, "citra", first); s != 200 {
+		t.Errorf("a supervisor = %d", s)
+	}
+	second := inReview(t, "budi", tech, "mira")
+	if s := approve(t, "budi", second); s != 200 {
+		t.Errorf("the creator = %d", s)
+	}
+}
+
+func TestWhoReviewsTheFirstDecisionCountsSelfReviewIsAllowed(t *testing.T) {
+	seedVariants(t)
+	task := inReview(t, "mira", fmt.Sprintf("/tabs/project/%d", idOfName(t, "projects", "tasko-web")), "ana")
+	if s := approve(t, "ana", task); s != 200 {
+		t.Errorf("Ana, PIC and assignee = %d", s)
+	}
+	if s := approve(t, "mira", task); s != 409 {
+		t.Errorf("already decided = %d", s)
+	}
+}
+
+func TestWhoReviewsEveryReviewerIsToldButNotTheSender(t *testing.T) {
+	seedVariants(t)
+	inReview(t, "budi", fmt.Sprintf("/tabs/project/%d", idOfName(t, "projects", "tasko-web")), "rangga")
+	told := column[string](t, `SELECT u.name FROM notifications n JOIN users u ON u.id = n.notifiable_id
+		WHERE n.type = 'task_review_requested' AND n.data LIKE '%Check it%' ORDER BY u.name`)
+	if !slices.Equal(told, []string{"Ana", "Budi", "Mira"}) {
+		t.Errorf("= %v", told)
+	}
+}
+
+// --- status.test.ts ---

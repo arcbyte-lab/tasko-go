@@ -191,3 +191,48 @@ func TestSubtasksOnTheDetail(t *testing.T) {
 }
 
 // --- detail.test.ts ---
+
+// From tasks.test.ts.
+
+func TestSubtaskStaysInTheParentsTabWithTheParentsAssignee(t *testing.T) {
+	resetDB(t)
+	s, raw := send(t, asUser(t, "mira"), "POST", "/tasks/7/subtasks", m{"name": "Check CI"})
+	if s != 201 {
+		t.Fatalf("= %d %s", s, raw)
+	}
+	sub := taskOut(t, raw)
+	matches(t, sub, m{"parentId": 7, "assigneeId": 3, "status": "waiting", "code": "TECH-0002"})
+	if row := one[string](t, "SELECT CONCAT_WS('|', division_id, project_id) FROM tasks WHERE id = ?", sub["id"]); row != "1|2" {
+		t.Errorf("row = %s", row)
+	}
+}
+
+func TestSubtaskStartsUnassignedIfTheParentsAssigneeLeft(t *testing.T) {
+	resetDB(t)
+	mustExec(t, "DELETE FROM project_members WHERE project_id = 2 AND user_id = 3")
+	_, raw := send(t, asUser(t, "mira"), "POST", "/tasks/7/subtasks", m{"name": "Check CI"})
+	matches(t, taskOut(t, raw), m{"parentId": 7, "assigneeId": nil})
+}
+
+func TestSubtaskIsOneLevelDeep(t *testing.T) {
+	resetDB(t)
+	mira := asUser(t, "mira")
+	_, raw := send(t, mira, "POST", "/tasks/7/subtasks", m{"name": "Check CI"})
+	if s := status(t, mira, "POST", fmt.Sprintf("/tasks/%v/subtasks", taskOut(t, raw)["id"]), m{"name": "x"}); s != 422 {
+		t.Errorf("team = %d", s)
+	}
+	if s := status(t, mira, "POST", "/personal-tasks/7/subtasks", m{"name": "x"}); s != 422 {
+		t.Errorf("personal 7 is a sub-task = %d", s)
+	}
+}
+
+func TestSubtaskPersonalBelongsToTheOwner(t *testing.T) {
+	resetDB(t)
+	_, raw := send(t, asUser(t, "mira"), "POST", "/personal-tasks/1/subtasks", m{"name": "Pick a TLD"})
+	matches(t, taskOut(t, raw), m{"parentId": 1, "personal": true, "status": "todo"})
+	if s := status(t, asUser(t, "ana"), "POST", "/personal-tasks/1/subtasks", m{"name": "x"}); s != 404 {
+		t.Errorf("Ana = %d", s)
+	}
+}
+
+// --- create-and-review.test.ts (on the variants) ---
