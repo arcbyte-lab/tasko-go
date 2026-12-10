@@ -62,6 +62,85 @@ go test ./...
 The tests drop every table in `TEST_DB_NAME`, migrate it, and empty it
 before each test. They refuse to run if it is the server's own database.
 
+## Where things are
+
+One Go package, `main`. No file is longer than 600 lines; when one grows past
+that, split it by concern. Every route is registered in `newApp` in `main.go`.
+
+**Server and auth**
+
+| File | What it holds |
+|---|---|
+| `main.go` | config from env and `.env`, opening MySQL, migrations, the error handler, the route table, `main` |
+| `auth.go` | login, logout, the bearer-token middleware, `/me`, change password, user search |
+| `password.go` | PBKDF2 password hashing, the same format tasko-cloudflare uses |
+| `avatar.go` | profile photo upload and its signed links |
+
+**Tabs and tasks**
+
+| File | What it holds |
+|---|---|
+| `tabs.go` | `/tabs`: private, divisions, projects; a tab's tasks and members |
+| `tasks.go` | request body helpers (`body`, `readBody`), due dates, task codes |
+| `taskroutes.go` | what the `task_*.go` handlers share: status rules, loading and guarding a task, inserts, `SET` clauses, logs, reviewers |
+| `task_fields.go` | `fields`: reading the editable task fields from a body |
+| `task_edit.go` | create, edit and archive a task, team and personal |
+| `task_status.go` | status moves (the checkbox rules) |
+| `task_subtasks.go` | subtasks, team and personal |
+| `task_detail.go` | `GET /tasks/:id` and Task Detail |
+| `task_review.go` | comments, reviews, deadline requests |
+| `proofs.go` | proof upload (image or file) that sends a task to review |
+
+**Projects**
+
+| File | What it holds |
+|---|---|
+| `projects.go` | roles and their checks; create, get, edit, cancel and reopen a project |
+| `project_clone.go` | Duplicate (`/projects/:id/clone`) |
+| `project_members.go` | add a member, change a role, remove or leave |
+
+**Recurring tasks**
+
+| File | What it holds |
+|---|---|
+| `recurring.go` | the repeat rules (next due date, slots), loading a schedule, the cron (`runDue`, `runEvery`) |
+| `recurring_routes.go` | the `/recurring` and `/divisions/:id/recurring` handlers and reading their bodies |
+
+**Activity, notifications, discussions, media**
+
+| File | What it holds |
+|---|---|
+| `activity.go` | writing activity log rows, and who may open which log |
+| `discussions.go` | the Discussion list, and the `/activity` log pages |
+| `notifications.go` | `notify`, and the bell routes |
+| `media.go` | media folders, a task's files, signed file links |
+
+**Data and tools**
+
+| File | What it holds |
+|---|---|
+| `seed.go` | `go run . seed`: emptying tables, running the seed SQL |
+| `seed_json.go` | JSON that keeps key order, written as `JSON.stringify` writes it |
+| `seed_variants.go` | `variants.json` to SQL and to the app's fixture |
+| `users.go` | `go run . users`: SQL for real users |
+| `migrations/` | the schema, applied in order on start |
+| `seed/` | the seed SQL, `variants.json`, and sample media |
+
+**Tests.** Each `foo_test.go` tests `foo.go`. `main_test.go` sets up the test
+database and holds the shared helpers (`resetDB`, `login`, `call`). There are
+a few exceptions:
+
+| Test file | What it tests |
+|---|---|
+| `taskroutes_test.go` | task create and edit over HTTP, plus helpers the `task_*_test.go` files use |
+| `task_activity_test.go`, `task_notify_test.go` | the log rows and notifications that task changes write |
+| `media_test.go` | discussions and media |
+| `logs_test.go` | the `/activity` log pages (in `discussions.go`) |
+| `notifications_test.go` | the bell and `notify` |
+| `tabs_test.go` | tabs, and the activity writer |
+| `recurring_cron_test.go` | `runDue` |
+| `seed_variants_test.go` | `variants.json` and the SQL made from it |
+
 ## Dates
 
 MySQL keeps every date in UTC as `DATETIME` or `DATE`. The driver reads them
