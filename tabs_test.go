@@ -139,7 +139,7 @@ func TestTabsListMembersWithTheViewerFirst(t *testing.T) {
 	_, body := call(t, "GET", "/tabs/project/2/members", budi, nil)
 	var members []member
 	json.Unmarshal([]byte(body), &members)
-	if first, _ := json.Marshal(members[0]); string(first) != `{"user":{"id":3,"name":"Budi"},"role":"member","division":"tech"}` {
+	if first, _ := json.Marshal(members[0]); string(first) != `{"user":{"id":3,"name":"Budi","avatar":null},"role":"member","division":"tech"}` {
 		t.Errorf("first = %s", first)
 	}
 	ids := names(members, func(m member) string { return fmt.Sprint(m.User.ID) })
@@ -151,7 +151,7 @@ func TestTabsListMembersWithTheViewerFirst(t *testing.T) {
 	}
 	mira := login(t, "mira@arcbyte.dev")
 	division := getJSON[[]member](t, mira, "/tabs/division/1/members")
-	if second, _ := json.Marshal(division[1]); string(second) != `{"user":{"id":2,"name":"Ana"},"role":"admin","division":"tech"}` {
+	if second, _ := json.Marshal(division[1]); string(second) != `{"user":{"id":2,"name":"Ana","avatar":null},"role":"admin","division":"tech"}` {
 		t.Errorf("division's second = %s", second)
 	}
 	if _, body := call(t, "GET", "/tabs/private/0/members", mira, nil); body != "[]" {

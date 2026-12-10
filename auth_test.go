@@ -271,10 +271,11 @@ func TestAvatarComesWithLoginAndMeNullWhenUnset(t *testing.T) {
 	resetDB(t)
 	mustExec(t, "UPDATE users SET avatar = 'avatars/mira.png' WHERE id = 1")
 	_, body := loginAs(t, "mira@arcbyte.dev", "password")
-	if !strings.Contains(body, `"avatar":"avatars/mira.png"`) {
+	// Sent as a signed link to the file, not its key (v2-A10).
+	if !strings.Contains(body, `"avatar":"http://example.com/media/files/avatar-1?exp=`) {
 		t.Errorf("login = %s", body)
 	}
-	if _, me := call(t, "GET", "/me", login(t, "mira@arcbyte.dev"), nil); !strings.Contains(me, `"avatar":"avatars/mira.png"`) {
+	if _, me := call(t, "GET", "/me", login(t, "mira@arcbyte.dev"), nil); !strings.Contains(me, `"avatar":"http://example.com/media/files/avatar-1?exp=`) {
 		t.Errorf("Mira's /me = %s", me)
 	}
 	if _, me := call(t, "GET", "/me", login(t, "ana@arcbyte.dev"), nil); !strings.Contains(me, `"avatar":null`) {

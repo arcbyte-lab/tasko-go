@@ -359,7 +359,7 @@ func TestCommentsAddOneAndShowItInTheDetail(t *testing.T) {
 	resetDB(t)
 	mira := asUser(t, "mira")
 	s, raw := send(t, mira, "POST", "/tasks/1/comments", m{"body": " On it. "})
-	if s != 201 || !strings.HasPrefix(raw, `{"author":{"id":1,"name":"Mira"},"body":"On it.","createdAt":"`) {
+	if s != 201 || !strings.HasPrefix(raw, `{"author":{"id":1,"name":"Mira","avatar":null},"body":"On it.","createdAt":"`) {
 		t.Errorf("= %d %s", s, raw)
 	}
 	if got := names(detailOf(t, mira, "/tasks/1").Comments, func(c commentOut) string { return c.Body }); !slices.Equal(got, []string{"On it."}) {
@@ -783,7 +783,7 @@ func TestProducersAssigningANewTaskToSomeoneElseNotifiesThem(t *testing.T) {
 		t.Errorf("= %+v", rows)
 	}
 	n := bell(t, asUser(t, "budi"))[0]
-	if n.Text != "Mira assigned you Ship beta" || *n.Actor != (idName{1, "Mira"}) || n.ReadAt != nil || !regexp.MustCompile(`^[0-9a-f-]{36}$`).MatchString(n.ID) {
+	if n.Text != "Mira assigned you Ship beta" || *n.Actor != (person{1, "Mira", nil}) || n.ReadAt != nil || !regexp.MustCompile(`^[0-9a-f-]{36}$`).MatchString(n.ID) {
 		t.Errorf("bell = %+v", n)
 	}
 }

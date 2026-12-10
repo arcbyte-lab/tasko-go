@@ -495,8 +495,15 @@ func variantsSQL(v *variants) (*variantsOut, error) {
 		if u.get("mustChangePassword") == true {
 			mcp = 1
 		}
-		add(fmt.Sprintf("insert into users (id, name, email, password, must_change_password, created_at, updated_at) values (%d, %s, %s, %s, %d, %s, %s);",
-			i+1, q(u.get("name")), q(u.get("email")), q(variantPassword), mcp, sqlNow, sqlNow))
+		// A photo is a sample file, copied in as the user's avatar (v2-A10).
+		var avatar any
+		if sample := u.str("photo"); sample != "" {
+			key := fmt.Sprintf("avatars/%d%s", i+1, filepath.Ext(sample))
+			avatar = key
+			out.objects = append(out.objects, mediaObject{key, sample})
+		}
+		add(fmt.Sprintf("insert into users (id, name, email, password, must_change_password, avatar, created_at, updated_at) values (%d, %s, %s, %s, %d, %s, %s, %s);",
+			i+1, q(u.get("name")), q(u.get("email")), q(variantPassword), mcp, q(avatar), sqlNow, sqlNow))
 	}
 	for i, d := range v.kinds["divisions"] {
 		add(fmt.Sprintf("insert into divisions (id, prefix, name, slug, created_at, updated_at) values (%d, %s, %s, %s, %s, %s);",

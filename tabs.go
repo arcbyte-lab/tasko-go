@@ -228,7 +228,7 @@ type idName struct {
 }
 
 type member struct {
-	User     idName  `json:"user"`
+	User     person  `json:"user"`
 	Role     string  `json:"role"`
 	Division *string `json:"division"`
 }
@@ -241,9 +241,9 @@ const memberDivision = `(SELECT d.name FROM division_members dm JOIN divisions d
 // membersOf: who a task in the tab can be assigned to, its active members,
 // the viewer first.
 func membersOf(db *sql.DB, kind string, id, viewerID int64) ([]member, error) {
-	query := `SELECT u.id, u.name, m.role_type role, ` + memberDivision + ` FROM division_members m JOIN users u ON u.id = m.user_id WHERE m.division_id = ? AND u.is_active = 1`
+	query := `SELECT u.id, u.name, u.avatar, m.role_type role, ` + memberDivision + ` FROM division_members m JOIN users u ON u.id = m.user_id WHERE m.division_id = ? AND u.is_active = 1`
 	if kind == "project" {
-		query = `SELECT u.id, u.name, m.role, ` + memberDivision + ` FROM project_members m JOIN users u ON u.id = m.user_id WHERE m.project_id = ? AND u.is_active = 1`
+		query = `SELECT u.id, u.name, u.avatar, m.role, ` + memberDivision + ` FROM project_members m JOIN users u ON u.id = m.user_id WHERE m.project_id = ? AND u.is_active = 1`
 	}
 	rows, err := db.Query(query+" ORDER BY u.id <> ?, u.id", id, viewerID)
 	if err != nil {
@@ -253,7 +253,7 @@ func membersOf(db *sql.DB, kind string, id, viewerID int64) ([]member, error) {
 	list := []member{}
 	for rows.Next() {
 		var m member
-		if err := rows.Scan(&m.User.ID, &m.User.Name, &m.Role, &m.Division); err != nil {
+		if err := rows.Scan(&m.User.ID, &m.User.Name, &m.User.Avatar, &m.Role, &m.Division); err != nil {
 			return nil, err
 		}
 		list = append(list, m)
@@ -276,6 +276,9 @@ func (s *server) getTabMembers(c fiber.Ctx) error {
 	list, err := membersOf(s.db, kind, id, me)
 	if err != nil {
 		return err
+	}
+	for i := range list {
+		s.sign(c, &list[i].User)
 	}
 	return c.JSON(list)
 }

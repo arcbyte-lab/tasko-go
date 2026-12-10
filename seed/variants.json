@@ -2,7 +2,7 @@
   "about": "Tasko v2 seed base (v2-A2). The cases every screen builds on; features add their own (plan rule 9). The seed script (v2-A5) fills staging from this file and exports it to Tasko-Flutter's fixtures. Ids are readable slugs; dates are days from today, in the team's day (UTC+7). Spec: arcbyte ideas/tasko/hacker/v2-domain-model.md.",
   "users": [
     { "id": "mira", "name": "Mira", "email": "mira@arcbyte.dev", "why": "the main viewer: project owner, division member, has personal tasks" },
-    { "id": "ana", "name": "Ana", "email": "ana@arcbyte.dev", "why": "first lead of tech by join date; a reviewer of tech's division tasks (0040)" },
+    { "id": "ana", "name": "Ana", "email": "ana@arcbyte.dev", "photo": "sample-portrait.png", "why": "first lead of tech by join date; a reviewer of tech's division tasks (0040); has a profile photo (v2-A10)" },
     { "id": "budi", "name": "Budi", "email": "budi@arcbyte.dev", "why": "a plain project member" },
     { "id": "citra", "name": "Citra", "email": "citra@arcbyte.dev", "why": "a second tech lead (supervisor), joined after Ana" },
     { "id": "dimas", "name": "Dimas", "email": "dimas@arcbyte.dev", "why": "a viewer in both tech and tasko-web: reads, never acts" },

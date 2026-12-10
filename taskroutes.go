@@ -1282,7 +1282,7 @@ type proofOut struct {
 }
 
 type commentOut struct {
-	Author    idName  `json:"author"`
+	Author    person  `json:"author"`
 	Body      string  `json:"body"`
 	CreatedAt *string `json:"createdAt"`
 }
@@ -1304,7 +1304,7 @@ type detailOut struct {
 	ReadOnly            bool         `json:"readOnly"`
 	Subtasks            []task       `json:"subtasks"`
 	Comments            []commentOut `json:"comments"`
-	Assignee            *idName      `json:"assignee"`
+	Assignee            *person      `json:"assignee"`
 	Proof               *proofOut    `json:"proof"`
 	Proofs              []proofOut   `json:"proofs"`
 	Reviewers           []idName     `json:"reviewers"`
@@ -1337,24 +1337,26 @@ func (s *server) taskDetail(c fiber.Ctx) error {
 	if d.Subtasks, err = queryTasks(s.db, "SELECT "+teamTaskColumns+" FROM tasks WHERE parent_id = ? AND cancelled_date IS NULL ORDER BY created_at, id", t.ID); err != nil {
 		return err
 	}
-	rows, err := s.db.Query(`SELECT u.id, u.name, COALESCE(c.comment, ''), c.created_at FROM comments c JOIN users u ON u.id = c.user_id
+	rows, err := s.db.Query(`SELECT u.id, u.name, u.avatar, COALESCE(c.comment, ''), c.created_at FROM comments c JOIN users u ON u.id = c.user_id
 		WHERE c.task_id = ? AND c.deleted_at IS NULL ORDER BY c.created_at, c.id`, t.ID)
 	if err != nil {
 		return err
 	}
 	for rows.Next() {
 		var m commentOut
-		if err := rows.Scan(&m.Author.ID, &m.Author.Name, &m.Body, &m.CreatedAt); err != nil {
+		if err := rows.Scan(&m.Author.ID, &m.Author.Name, &m.Author.Avatar, &m.Body, &m.CreatedAt); err != nil {
 			rows.Close()
 			return err
 		}
+		s.sign(c, &m.Author)
 		m.CreatedAt = iso(m.CreatedAt)
 		d.Comments = append(d.Comments, m)
 	}
 	rows.Close()
 	if t.AssigneeID != nil {
-		var a idName
-		if err := s.db.QueryRow("SELECT id, name FROM users WHERE id = ?", *t.AssigneeID).Scan(&a.ID, &a.Name); err == nil {
+		var a person
+		if err := s.db.QueryRow("SELECT id, name, avatar FROM users WHERE id = ?", *t.AssigneeID).Scan(&a.ID, &a.Name, &a.Avatar); err == nil {
+			s.sign(c, &a)
 			d.Assignee = &a
 		} else if !errors.Is(err, sql.ErrNoRows) {
 			return err
@@ -1496,7 +1498,7 @@ func (s *server) personalTaskDetail(c fiber.Ctx) error {
 		Tab                 tabRef       `json:"tab"`
 		Subtasks            []task       `json:"subtasks"`
 		Comments            []commentOut `json:"comments"`
-		Assignee            *idName      `json:"assignee"`
+		Assignee            *person      `json:"assignee"`
 		Proof               *proofOut    `json:"proof"`
 		Proofs              []proofOut   `json:"proofs"`
 		CanReview           bool         `json:"canReview"`
@@ -1578,7 +1580,7 @@ func (s *server) addComment(c fiber.Ctx) error {
 	if err := tx.Commit(); err != nil {
 		return err
 	}
-	return c.Status(201).JSON(commentOut{Author: idName{me.ID, me.Name}, Body: text, CreatedAt: iso(&createdAt)})
+	return c.Status(201).JSON(commentOut{Author: person{me.ID, me.Name, s.avatarURL(c, me.ID, me.Avatar)}, Body: text, CreatedAt: iso(&createdAt)})
 }
 
 // reviewTask: approve → done, reject → back to in progress (0004). The first
