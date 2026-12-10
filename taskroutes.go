@@ -1097,7 +1097,6 @@ func (s *server) deletePersonalSubtask(c fiber.Ctx) error {
 }
 
 func (s *server) moveTask(c fiber.Ctx) error {
-	me := viewer(c)
 	to, b, err := newStatus(c)
 	if err != nil {
 		return err
@@ -1108,6 +1107,32 @@ func (s *server) moveTask(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	return s.move(c, t, to, func() (*newProof, error) {
+		// An Image or File task takes an upload, POST /tasks/:id/proof (v2-A18).
+		if rule := t.RequiredProofType; rule != nil && *rule != "link" {
+			return nil, fail(422, "This task needs an uploaded "+*rule+" as its proof, not a link")
+		}
+		p, err := proofLink(b["proofUrl"])
+		if err != nil {
+			return nil, err
+		}
+		return &newProof{kind: "link", file: p}, nil
+	})
+}
+
+// newProof is the proof a move to review writes: a link, or an uploaded
+// file's key under MEDIA_DIR with its name and size.
+type newProof struct {
+	kind, file string
+	name       *string
+	size       *int64
+}
+
+// move is a team task's status change, shared by the status route and the
+// proof upload. proof is asked for only on a move to review, after the
+// assignee and the move are checked.
+func (s *server) move(c fiber.Ctx, t *teamTaskRow, to string, proofFor func() (*newProof, error)) error {
+	me := viewer(c)
 	if t.AssigneeID != nil && *t.AssigneeID != me.ID {
 		// A sub-task's parent's editors may tick it too (0028).
 		ok := false
@@ -1130,21 +1155,23 @@ func (s *server) moveTask(c fiber.Ctx) error {
 	if !ok {
 		return notAllowed(t.Status, to)
 	}
-	var proof *string
+	var proof *newProof
 	if to == "review" {
-		p, err := proofLink(b["proofUrl"])
+		p, err := proofFor()
 		if err != nil {
 			return err
 		}
-		proof = &p
+		proof = p
 	}
 	if err := s.assertSubtasksDone("tasks", t.ID, to); err != nil {
 		return err
 	}
 	changes := newObject()
 	changes.set("status", []any{t.Status, to})
-	if proof != nil {
-		changes.set("proofUrl", *proof)
+	if proof != nil && proof.kind == "link" {
+		changes.set("proofUrl", proof.file)
+	} else if proof != nil {
+		changes.set("proofFile", *proof.name)
 	}
 	if also != "" {
 		also += ", "
@@ -1166,7 +1193,8 @@ func (s *server) moveTask(c fiber.Ctx) error {
 		return goneOrChanged(s.db, "tasks", t.ID)
 	}
 	if proof != nil {
-		if _, err := tx.Exec("INSERT INTO proofs (task_id, user_id, file, created_at, updated_at) VALUES (?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())", t.ID, me.ID, *proof); err != nil {
+		if _, err := tx.Exec(`INSERT INTO proofs (task_id, user_id, file, kind, original_name, size, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`, t.ID, me.ID, proof.file, proof.kind, proof.name, proof.size); err != nil {
 			return err
 		}
 	}
@@ -1374,16 +1402,21 @@ func (s *server) taskDetail(c fiber.Ctx) error {
 		created string
 	}
 	var proofs []stored
-	rows, err = s.db.Query(`SELECT p.file, p.kind, p.original_name, p.size, u.id, u.name, p.created_at FROM proofs p JOIN users u ON u.id = p.user_id
+	rows, err = s.db.Query(`SELECT p.id, p.file, p.kind, p.original_name, p.size, u.id, u.name, p.created_at FROM proofs p JOIN users u ON u.id = p.user_id
 		WHERE p.task_id = ? ORDER BY p.created_at DESC, p.id DESC`, t.ID)
 	if err != nil {
 		return err
 	}
 	for rows.Next() {
 		var p stored
-		if err := rows.Scan(&p.URL, &p.Kind, &p.FileName, &p.Size, &p.Author.ID, &p.Author.Name, &p.created); err != nil {
+		var proofID int64
+		if err := rows.Scan(&proofID, &p.URL, &p.Kind, &p.FileName, &p.Size, &p.Author.ID, &p.Author.Name, &p.created); err != nil {
 			rows.Close()
 			return err
+		}
+		// A file under MEDIA_DIR goes out as a signed link, as Media sends it (v2-A18).
+		if !isLink(p.URL) {
+			p.URL = signedURL(s.cfg.mediaURLKey, c.BaseURL(), fmt.Sprintf("proof-%d", proofID), time.Now())
 		}
 		p.CreatedAt = iso(&p.created)
 		proofs = append(proofs, p)

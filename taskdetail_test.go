@@ -118,6 +118,8 @@ func TestSubtasksDeleteArchivesIt(t *testing.T) {
 		t.Errorf("again = %d", s)
 	}
 	send(t, mira, "DELETE", "/tasks/5/subtasks/22", nil)
+	// Task 5 asks for an image; a link reaches review without an upload (v2-A18).
+	mustExec(t, "UPDATE tasks SET required_proof_type = 'link' WHERE id = 5")
 	if s := status(t, mira, "PATCH", "/tasks/5/status", m{"status": "review", "proofUrl": "https://example.com/p"}); s != 200 {
 		t.Errorf("no longer held back = %d", s)
 	}
@@ -142,7 +144,7 @@ func TestSubtasksTick(t *testing.T) {
 func TestSubtasksFollowTheFullTaskRules(t *testing.T) {
 	resetDB(t)
 	mira := asUser(t, "mira")
-	mustExec(t, "UPDATE tasks SET required_proof_type = 'image' WHERE id = 21")
+	mustExec(t, "UPDATE tasks SET required_proof_type = 'link' WHERE id = 21")
 	if s, _ := tick(t, mira, "/tasks/21", "done", nil); s != 422 {
 		t.Errorf("done = %d", s)
 	}
@@ -154,6 +156,8 @@ func TestSubtasksFollowTheFullTaskRules(t *testing.T) {
 func TestSubtasksTheParentGate(t *testing.T) {
 	resetDB(t)
 	mira, ana := asUser(t, "mira"), asUser(t, "ana")
+	// Task 5 asks for an image; a link reaches review without an upload (v2-A18).
+	mustExec(t, "UPDATE tasks SET required_proof_type = 'link' WHERE id = 5")
 	review := m{"status": "review", "proofUrl": "https://example.com/p"}
 	if s, raw := send(t, mira, "PATCH", "/tasks/5/status", review); s != 409 || raw != "Finish its sub-tasks first" {
 		t.Errorf("blocked = %d %q", s, raw)
@@ -469,17 +473,8 @@ func TestSubmissionsNewestFirstWithTheirReviews(t *testing.T) {
 	}
 }
 
-func TestSubmissionsALinkStandsInForAnImageProof(t *testing.T) {
-	_, out, _ := seedVariants(t)
-	path := fmt.Sprintf("/tasks/%d", variantTask(t, out, "web-needs-proof"))
-	budi := variantUser(t, "budi")
-	if s, _ := tick(t, budi, path, "review", m{"proofUrl": "https://drive.example.com/shot"}); s != 200 {
-		t.Fatalf("= %d", s)
-	}
-	if p := detailOf(t, budi, path).Proofs[0]; p.Kind != "link" || p.Review.State != "pending" {
-		t.Errorf("= %+v", p)
-	}
-}
+// TestSubmissionsALinkStandsInForAnImageProof is gone: since v2-A18 an Image
+// task takes an upload (proofs_test.go).
 
 func TestSubmissionsWhoReviewsByName(t *testing.T) {
 	_, out, _ := seedVariants(t)
@@ -803,6 +798,8 @@ func TestProducersSendingToReviewNotifiesEveryReviewerButTheActor(t *testing.T) 
 	resetDB(t)
 	mira := asUser(t, "mira")
 	mustExec(t, "UPDATE tasks SET status = 'done' WHERE parent_id IN (5, 23)")
+	// Task 5 asks for an image; a link reaches review without an upload (v2-A18).
+	mustExec(t, "UPDATE tasks SET required_proof_type = 'link' WHERE id = 5")
 	send(t, mira, "PATCH", "/tasks/5/status", m{"status": "review", "proofUrl": "https://example.com/p"})
 	rows := noteRows(t)
 	if len(rows) != 1 || rows[0].kind != "task_review_requested" || rows[0].to != 2 || rows[0].data["taskId"] != 5.0 {
@@ -813,6 +810,7 @@ func TestProducersSendingToReviewNotifiesEveryReviewerButTheActor(t *testing.T) 
 	}
 	mustExec(t, "UPDATE tasks SET required_proof_type = 'file' WHERE id = 23")
 	mustExec(t, "UPDATE division_members SET role_type = 'supervisor' WHERE user_id = 4")
+	mustExec(t, "UPDATE tasks SET required_proof_type = 'link' WHERE id = 23")
 	send(t, mira, "PATCH", "/tasks/23/status", m{"status": "review", "proofUrl": "https://example.com/p"})
 	var to []int64
 	for _, r := range noteRows(t)[1:] {
@@ -827,7 +825,7 @@ func TestProducersSendingToReviewNotifiesEveryReviewerButTheActor(t *testing.T) 
 func TestProducersAnAuthorWhoLeftIsNoLongerAReviewer(t *testing.T) {
 	resetDB(t)
 	mustExec(t, "UPDATE tasks SET status = 'done' WHERE parent_id = 5")
-	mustExec(t, "UPDATE tasks SET assignee_id = 3 WHERE id = 5")
+	mustExec(t, "UPDATE tasks SET assignee_id = 3, required_proof_type = 'link' WHERE id = 5")
 	mustExec(t, "DELETE FROM project_members WHERE project_id = 2 AND user_id = 1")
 	if s := status(t, asUser(t, "budi"), "PATCH", "/tasks/5/status", m{"status": "review", "proofUrl": "https://example.com/p"}); s != 200 {
 		t.Fatalf("= %d", s)
@@ -1046,7 +1044,7 @@ func TestActivityStartDoneAndReopen(t *testing.T) {
 
 func TestActivitySentToReviewWithTheProofLink(t *testing.T) {
 	resetDB(t)
-	mustExec(t, "UPDATE tasks SET required_proof_type = 'file' WHERE id = 1")
+	mustExec(t, "UPDATE tasks SET required_proof_type = 'link' WHERE id = 1")
 	tick(t, asUser(t, "mira"), "/tasks/1", "review", m{"proofUrl": "https://drive.example/ci.png"})
 	if got := actionsAndChanges(t); !slices.Equal(got, []string{`task.sent_to_review <nil> {"status":["in_progress","review"],"proofUrl":"https://drive.example/ci.png"}`}) {
 		t.Errorf("= %v", got)
