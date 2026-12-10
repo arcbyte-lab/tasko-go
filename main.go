@@ -12,6 +12,7 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/go-sql-driver/mysql"
 	"github.com/gofiber/fiber/v3"
@@ -224,14 +225,23 @@ func newApp(s *server) *fiber.App {
 	app.Get("/media/folders", s.mediaFolders)
 	app.Get("/media/folders/:kind/:id", s.mediaFolder)
 	app.Get("/media/tasks/:id/files", s.taskFiles)
+	app.Get("/divisions/:id/recurring", s.listSchedules)
+	app.Get("/recurring/:id", s.getSchedule)
+	app.Post("/divisions/:id/recurring", s.createSchedule)
+	app.Patch("/recurring/:id", s.editSchedule)
+	app.Post("/recurring/:id/pause", s.pauseSchedule)
+	app.Post("/recurring/:id/start", s.startSchedule)
+	app.Post("/recurring/:id/stop", s.stopSchedule)
+	app.Delete("/recurring/:id", s.deleteSchedule)
 
 	// Last: whatever no route took.
 	app.Use(func(c fiber.Ctx) error { return errNoRoute })
 	return app
 }
 
-// main serves the API; `seed` and `users` are the dev tools in seed.go and
-// users.go.
+// main serves the API, and runs the recurring tasks' cron every 15 minutes.
+// `seed` and `users` are the dev tools in seed.go and users.go; `run-due`
+// runs the cron once.
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "users" {
 		if err := usersCommand(os.Args[2:]); err != nil {
@@ -247,14 +257,23 @@ func main() {
 	if err := migrate(db); err != nil {
 		log.Fatal(err)
 	}
+	srv := &server{db: db, cfg: cfg}
 	if len(os.Args) > 1 {
-		if os.Args[1] != "seed" {
-			log.Fatalf("unknown command %q: seed, users, or none to serve", os.Args[1])
+		var err error
+		switch os.Args[1] {
+		case "seed":
+			err = seedCommand(db, cfg.mediaDir, os.Args[2:])
+		case "run-due":
+			err = runDueCommand(srv)
+		default:
+			log.Fatalf("unknown command %q: seed, run-due, users, or none to serve", os.Args[1])
 		}
-		if err := seedCommand(db, cfg.mediaDir, os.Args[2:]); err != nil {
+		if err != nil {
 			log.Fatal(err)
 		}
 		return
 	}
-	log.Fatal(newApp(&server{db: db, cfg: cfg}).Listen(cfg.host + ":" + cfg.port))
+	// The recurring tasks' cron (0024): the Worker's Cron Trigger ran it every 15 minutes.
+	go srv.runEvery(15 * time.Minute)
+	log.Fatal(newApp(srv).Listen(cfg.host + ":" + cfg.port))
 }

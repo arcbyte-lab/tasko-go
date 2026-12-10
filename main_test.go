@@ -21,6 +21,7 @@ var (
 	testDB       *sql.DB
 	testApp      *fiber.App
 	testMediaDir string
+	testServer   *server
 )
 
 func TestMain(m *testing.M) {
@@ -49,7 +50,8 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	testMediaDir = mediaDir
-	testApp = newApp(&server{db: db, cfg: config{mediaDir: mediaDir, mediaURLKey: "test-media-key"}})
+	testServer = &server{db: db, cfg: config{mediaDir: mediaDir, mediaURLKey: "test-media-key"}}
+	testApp = newApp(testServer)
 	code := m.Run()
 	os.RemoveAll(mediaDir)
 	os.Exit(code)
