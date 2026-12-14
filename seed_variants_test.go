@@ -125,6 +125,33 @@ func TestVariantsCoverEveryRoleAndStatus(t *testing.T) {
 	}
 }
 
+// A comment's file is its author's, on its task, sent with it (0042).
+func TestVariantsACommentsFilesMatchIt(t *testing.T) {
+	v := loadVariants(t)
+	comments := map[string]*object{}
+	for _, c := range v.kinds["comments"] {
+		comments[c.str("id")] = c
+	}
+	files := map[string]int{}
+	for _, a := range v.kinds["attachments"] {
+		c := comments[a.str("comment")]
+		if c == nil {
+			continue
+		}
+		files[c.str("id")]++
+		for _, field := range []string{"task", "user", "hoursAgo"} {
+			if a.get(field) != c.get(field) {
+				t.Errorf("%s: %s is %v, its comment's is %v", a.str("id"), field, a.get(field), c.get(field))
+			}
+		}
+	}
+	for id, c := range comments {
+		if files[id] > commentMaxFiles || c.str("body") == "" && files[id] == 0 {
+			t.Errorf("%s: %d files, text %q", id, files[id], c.str("body"))
+		}
+	}
+}
+
 func TestVariantsHaveTheEdgeCases(t *testing.T) {
 	v := loadVariants(t)
 	inAProject := values(v, "projectMembers", "user")

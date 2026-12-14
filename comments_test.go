@@ -290,3 +290,31 @@ func TestCommentNamesAreCleaned(t *testing.T) {
 		t.Errorf("= %q %q", n, got[1].Name)
 	}
 }
+
+// v2-A39: the seeded thread, as the API sends it.
+func TestCommentVariants(t *testing.T) {
+	_, out, _ := seedVariants(t)
+	mira := variantUser(t, "mira")
+	id := variantTask(t, out, "web-extension")
+	got := names(detailOf(t, mira, fmt.Sprintf("/tasks/%d", id)).Comments, func(c commentOut) string {
+		docs := 0
+		for _, f := range c.Files {
+			if f.Type == "document" {
+				docs++
+			}
+		}
+		return fmt.Sprintf("%s: %t %d %d", c.Author.Name, c.Body != "", len(c.Files)-docs, docs)
+	})
+	if want := []string{"Ana: true 1 1", "Mira: true 5 0", "Budi: true 0 1", "Mira: false 1 0"}; !slices.Equal(got, want) {
+		t.Errorf("author: text, images, documents = %v", got)
+	}
+	found := false
+	for _, d := range getJSON[struct{ Discussions []discussion }](t, mira, "/discussions").Discussions {
+		if d.TaskID == id {
+			found = d.Last.Body == "" && d.LastFiles == 1 && d.Last.Author.Name == "Mira" && d.Unread == 0
+		}
+	}
+	if !found {
+		t.Error("the Discussion list has no thread that ends with a file only")
+	}
+}

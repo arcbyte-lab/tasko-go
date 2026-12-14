@@ -59,7 +59,7 @@ var variantRefs = map[string]map[string]string{
 	"extensionRequests": {"task": "tasks", "requester": "users"},
 	"comments":          {"task": "tasks", "user": "users"},
 	"reads":             {"user": "users", "task": "tasks"},
-	"attachments":       {"task": "tasks", "user": "users"},
+	"attachments":       {"task": "tasks", "user": "users", "comment": "comments"},
 }
 
 // Every table, children before parents.
@@ -343,16 +343,18 @@ func variantsSQL(v *variants) (*variantsOut, error) {
 	// Oldest first, so ids follow time as they do live: /discussions orders by id.
 	comments := slices.Clone(v.kinds["comments"])
 	slices.SortStableFunc(comments, func(a, b *object) int { return cmpFloat(num(b.get("hoursAgo")), num(a.get("hoursAgo"))) })
-	for _, m := range comments {
-		add(fmt.Sprintf("insert into comments (task_id, user_id, comment, created_at, updated_at) values (%s, %s, %s, %s, %s);",
-			q(ref("comments", "task", m)), q(ref("comments", "user", m)), q(m.get("body")), sqlHoursAgo(m.get("hoursAgo")), sqlHoursAgo(m.get("hoursAgo"))))
+	commentID := map[string]any{}
+	for i, m := range comments {
+		commentID[m.str("id")] = i + 1
+		add(fmt.Sprintf("insert into comments (id, task_id, user_id, comment, created_at, updated_at) values (%d, %s, %s, %s, %s, %s);",
+			i+1, q(ref("comments", "task", m)), q(ref("comments", "user", m)), q(m.get("body")), sqlHoursAgo(m.get("hoursAgo")), sqlHoursAgo(m.get("hoursAgo"))))
 	}
 	for i, a := range v.kinds["attachments"] {
 		task := ref("attachments", "task", a)
 		key := fmt.Sprintf("attachments/%v/%d-%s", task, i+1, a.str("name"))
 		out.objects = append(out.objects, mediaObject{key, a.str("sample")})
-		add(fmt.Sprintf("insert into attachments (id, task_id, user_id, file, original_name, size, mime, width, height, created_at, updated_at) values (%d, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);",
-			i+1, q(task), q(ref("attachments", "user", a)), q(key), q(a.get("name")), q(a.get("size")), q(a.get("mime")), q(a.get("width")), q(a.get("height")), sqlHoursAgo(a.get("hoursAgo")), sqlHoursAgo(a.get("hoursAgo"))))
+		add(fmt.Sprintf("insert into attachments (id, task_id, user_id, comment_id, file, original_name, size, mime, width, height, created_at, updated_at) values (%d, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);",
+			i+1, q(task), q(ref("attachments", "user", a)), q(commentID[a.str("comment")]), q(key), q(a.get("name")), q(a.get("size")), q(a.get("mime")), q(a.get("width")), q(a.get("height")), sqlHoursAgo(a.get("hoursAgo")), sqlHoursAgo(a.get("hoursAgo"))))
 	}
 	for _, x := range v.kinds["reads"] {
 		add(fmt.Sprintf("insert into discussion_reads (user_id, task_id, last_read_at) values (%s, %s, %s);",
