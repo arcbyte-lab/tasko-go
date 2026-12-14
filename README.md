@@ -19,8 +19,12 @@ Settings come from the environment, or from a `.env` file in this folder
 | `DB_NAME` | `tasko_db` | the database |
 | `DB_USER`, `DB_PASSWORD` | `root`, empty | the MySQL login |
 | `TEST_DB_NAME` | `DB_NAME` + `_test` | the database the tests wipe |
-| `MEDIA_DIR` | `media` | where media files are kept |
+| `MEDIA_DIR` | `media` | where media files are kept; with Google Drive, a cache for the uploads that are there (profile photos, seeded files and older uploads are only here) |
 | `MEDIA_URL_KEY` | empty | the secret that signs media links |
+| `GOOGLE_DRIVE_CREDENTIALS` | empty | path to a service account's JSON key (never committed) |
+| `GOOGLE_DRIVE_FOLDER_ID` | empty | the Shared Drive, or a folder in it, that keeps uploads; the service account must be its Content manager |
+
+Leave both `GOOGLE_DRIVE_*` empty to keep files on disk only. With one of them, or a key file that can't be read, the server does not start.
 
 Create the two databases once:
 
@@ -114,6 +118,7 @@ that, split it by concern. Every route is registered in `newApp` in `main.go`.
 | `discussions.go` | the Discussion list, and the `/activity` log pages |
 | `notifications.go` | `notify`, and the bell routes |
 | `media.go` | media folders, a task's files, signed file links |
+| `drive.go` | saving, opening and removing uploaded files: Google Drive, with `MEDIA_DIR` in front |
 | `files.go` | what an uploaded file may be, and shrinking images (proofs, discussion files) |
 
 **Data and tools**

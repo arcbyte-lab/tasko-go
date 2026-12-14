@@ -27,6 +27,9 @@ type config struct {
 	db          *mysql.Config
 	mediaDir    string
 	mediaURLKey string
+	// Google Drive (0042): both, or neither to keep files on disk only.
+	driveCredentials string
+	driveFolder      string
 }
 
 // configFromEnv reads the environment, after .env if there is one (a
@@ -45,6 +48,9 @@ func configFromEnv() config {
 		db:          db,
 		mediaDir:    envOr("MEDIA_DIR", "media"),
 		mediaURLKey: os.Getenv("MEDIA_URL_KEY"),
+
+		driveCredentials: os.Getenv("GOOGLE_DRIVE_CREDENTIALS"),
+		driveFolder:      os.Getenv("GOOGLE_DRIVE_FOLDER_ID"),
 	}
 }
 
@@ -159,8 +165,9 @@ func errorHandler(c fiber.Ctx, err error) error {
 }
 
 type server struct {
-	db  *sql.DB
-	cfg config
+	db    *sql.DB
+	cfg   config
+	drive *driveStore // nil: files are under MEDIA_DIR only
 }
 
 func newApp(s *server) *fiber.App {
@@ -278,6 +285,9 @@ func main() {
 			log.Fatal(err)
 		}
 		return
+	}
+	if srv.drive, err = newDriveStore(cfg.driveCredentials, cfg.driveFolder); err != nil {
+		log.Fatal(err)
 	}
 	// The recurring tasks' cron (0024): the Worker's Cron Trigger ran it every 15 minutes.
 	go srv.runEvery(15 * time.Minute)
