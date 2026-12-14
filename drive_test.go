@@ -192,6 +192,31 @@ func TestDriveSettingsGoTogether(t *testing.T) {
 	}
 }
 
+func TestStartChecksTheKeyAndTheDriveFolder(t *testing.T) {
+	if err := (&server{}).checkStart(); err == nil {
+		t.Error("no MEDIA_URL_KEY: no error")
+	}
+	if err := testServer.checkStart(); err != nil {
+		t.Errorf("without Drive = %v", err)
+	}
+	f := withDrive(t)
+	if err := testServer.checkStart(); err != nil {
+		t.Errorf("good folder = %v", err)
+	}
+	f.find("root").Trashed = true
+	if err := testServer.checkStart(); !errors.Is(err, errRootGone) {
+		t.Errorf("trashed folder = %v", err)
+	}
+	testServer.drive.root = "wrong"
+	if err := testServer.checkStart(); !errors.Is(err, errRootGone) {
+		t.Errorf("wrong folder = %v", err)
+	}
+	f.fail = 500
+	if err := testServer.checkStart(); err != nil {
+		t.Errorf("Drive down = %v, must still start", err)
+	}
+}
+
 func TestDriveSavesOpensAndRemoves(t *testing.T) {
 	f := withDrive(t)
 	body := []byte("%PDF-1.4 sample")

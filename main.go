@@ -254,6 +254,18 @@ func newApp(s *server) *fiber.App {
 	return app
 }
 
+// checkStart refuses settings the server must not serve with.
+func (s *server) checkStart() error {
+	// With an empty key anyone could sign a link to any file.
+	if s.cfg.mediaURLKey == "" {
+		return errors.New("MEDIA_URL_KEY is empty: set it to a long random string, it signs the links to private files")
+	}
+	if s.drive == nil {
+		return nil
+	}
+	return s.drive.checkRoot()
+}
+
 // main serves the API, and runs the recurring tasks' cron every 15 minutes.
 // `seed` and `users` are the dev tools in seed.go and users.go; `run-due`
 // runs the cron once.
@@ -289,6 +301,9 @@ func main() {
 		return
 	}
 	if srv.drive, err = newDriveStore(cfg.driveCredentials, cfg.driveFolder); err != nil {
+		log.Fatal(err)
+	}
+	if err := srv.checkStart(); err != nil {
 		log.Fatal(err)
 	}
 	// The recurring tasks' cron (0024): the Worker's Cron Trigger ran it every 15 minutes.
