@@ -19,7 +19,9 @@ type discussion struct {
 	Name   string     `json:"name"`
 	Tab    tabRef     `json:"tab"`
 	Last   commentOut `json:"last"`
-	Unread int64      `json:"unread"`
+	// How many files the last comment has; with no text, the app says so.
+	LastFiles int64 `json:"lastFiles"`
+	Unread    int64 `json:"unread"`
 	// Its project is cancelled (0029): the thread reads, it takes no reply.
 	ReadOnly bool `json:"readOnly"`
 }
@@ -37,6 +39,7 @@ func (s *server) getDiscussions(c fiber.Ctx) error {
 			COALESCE((SELECT p.name FROM projects p WHERE p.id = t.project_id), (SELECT d.name FROM divisions d WHERE d.id = t.division_id)),
 			COALESCE((SELECT p.status = 'cancelled' FROM projects p WHERE p.id = t.project_id), 0),
 			u.id, u.name, u.avatar, COALESCE(c.comment, ''), c.created_at,
+			(SELECT COUNT(*) FROM attachments a WHERE a.comment_id = c.id),
 			(SELECT COUNT(*) FROM comments x
 				WHERE x.task_id = t.id AND x.deleted_at IS NULL AND x.user_id <> ?
 				AND x.created_at > COALESCE((SELECT r.last_read_at FROM discussion_reads r WHERE r.user_id = ? AND r.task_id = t.id), '1000-01-01'))
@@ -58,7 +61,7 @@ func (s *server) getDiscussions(c fiber.Ctx) error {
 		var d discussion
 		var readOnly int
 		if err := rows.Scan(&d.TaskID, &d.Code, &d.Name, &d.Tab.Kind, &d.Tab.ID, &d.Tab.Name, &readOnly,
-			&d.Last.Author.ID, &d.Last.Author.Name, &d.Last.Author.Avatar, &d.Last.Body, &d.Last.CreatedAt, &d.Unread); err != nil {
+			&d.Last.Author.ID, &d.Last.Author.Name, &d.Last.Author.Avatar, &d.Last.Body, &d.Last.CreatedAt, &d.LastFiles, &d.Unread); err != nil {
 			return err
 		}
 		s.sign(c, &d.Last.Author)

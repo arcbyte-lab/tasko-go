@@ -20,6 +20,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"google.golang.org/api/option"
 )
@@ -42,6 +43,8 @@ type fakeDrive struct {
 	calls int
 	// onUpload runs when a file arrives, before it is answered.
 	onUpload func()
+	// full: how many files it takes before it refuses the rest, when not 0.
+	full, taken int
 }
 
 var fakeQuery = regexp.MustCompile(`^name = '([^']*)' and '([^']*)' in parents and mimeType = '([^']*)' and trashed = false$`)
@@ -120,6 +123,10 @@ func (f *fakeDrive) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			n.body, _ = io.ReadAll(media)
 			if f.onUpload != nil {
 				f.onUpload()
+			}
+			if f.taken++; f.full != 0 && f.taken > f.full {
+				http.Error(w, "full", 403)
+				return
 			}
 		} else {
 			json.NewDecoder(r.Body).Decode(n)
@@ -276,12 +283,24 @@ func TestDriveAFolderRemovedByHandIsMadeAgain(t *testing.T) {
 					}
 				}
 			}
+			testServer.drive.lastTime = time.Time{} // some time later
 			key := strings.Replace(sampleKey, "abc", "def", 1)
 			id, err := testServer.saveFile(key, []byte("y"))
 			if err != nil || f.trashed(f.find(*id)) || f.path(*id) != key {
 				t.Errorf("%s %s: %v %v", folder, gone, id, err)
 			}
 		}
+	}
+	// Just checked, then forgotten because another task's folder was gone: it
+	// is looked up again, never taken as no folder at all.
+	g := withDrive(t)
+	if _, err := testServer.saveFile(sampleKey, []byte("x")); err != nil {
+		t.Fatal(err)
+	}
+	clear(testServer.drive.folders)
+	again := strings.Replace(sampleKey, "abc", "ghi", 1)
+	if id, err := testServer.saveFile(again, []byte("y")); err != nil || g.path(*id) != again {
+		t.Errorf("forgotten = %v %v", id, err)
 	}
 	// The folder in the settings is not made again: that is for the owner.
 	f := withDrive(t)

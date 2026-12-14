@@ -33,6 +33,10 @@ import (
 // driveTime is the most one save, open or removal may spend on Drive.
 const driveTime = 60 * time.Second
 
+// folderFresh is how long a folder counts as checked. Short, as a file put in
+// one trashed since then is lost with it.
+const folderFresh = 3 * time.Second
+
 const driveFolder = "application/vnd.google-apps.folder"
 
 // driveStore is a Shared Drive, or a folder in it, reached as a service
@@ -46,6 +50,10 @@ type driveStore struct {
 	// ponytail: one process; two servers would need a lock they share.
 	mu      sync.Mutex
 	folders map[string]string
+	// lastDir was checked at lastTime: a comment's files come together, to one
+	// folder, and one check does for them all.
+	lastDir  string
+	lastTime time.Time
 }
 
 // newDriveStore connects to Drive, or gives nil when neither setting is there.
@@ -70,6 +78,9 @@ func newDriveStore(credentials, root string, opts ...option.ClientOption) (*driv
 func (d *driveStore) folder(ctx context.Context, dir string) (string, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	if id, ok := d.folders[dir]; ok && dir == d.lastDir && time.Since(d.lastTime) < folderFresh {
+		return id, nil
+	}
 	names := strings.Split(dir, "/")
 	known := []string{d.root}
 	for i := range names {
@@ -98,6 +109,7 @@ func (d *driveStore) folder(ctx context.Context, dir string) (string, error) {
 		d.folders[strings.Join(names[:i+1], "/")] = id
 		known = append(known, id)
 	}
+	d.lastDir, d.lastTime = dir, time.Now()
 	return known[len(names)], nil
 }
 

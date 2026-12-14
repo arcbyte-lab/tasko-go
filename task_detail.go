@@ -75,6 +75,8 @@ type commentOut struct {
 	Author    person  `json:"author"`
 	Body      string  `json:"body"`
 	CreatedAt *string `json:"createdAt"`
+	// Left out where they are only counted, in the Discussion list.
+	Files []mediaFile `json:"files,omitzero"`
 }
 
 type tabRef struct {
@@ -127,19 +129,25 @@ func (s *server) taskDetail(c fiber.Ctx) error {
 	if d.Subtasks, err = queryTasks(s.db, "SELECT "+teamTaskColumns+" FROM tasks WHERE parent_id = ? AND cancelled_date IS NULL ORDER BY created_at, id", t.ID); err != nil {
 		return err
 	}
-	rows, err := s.db.Query(`SELECT u.id, u.name, u.avatar, COALESCE(c.comment, ''), c.created_at FROM comments c JOIN users u ON u.id = c.user_id
+	files, err := s.commentFiles(c, "a.task_id = ?", t.ID)
+	if err != nil {
+		return err
+	}
+	rows, err := s.db.Query(`SELECT c.id, u.id, u.name, u.avatar, COALESCE(c.comment, ''), c.created_at FROM comments c JOIN users u ON u.id = c.user_id
 		WHERE c.task_id = ? AND c.deleted_at IS NULL ORDER BY c.created_at, c.id`, t.ID)
 	if err != nil {
 		return err
 	}
 	for rows.Next() {
-		var m commentOut
-		if err := rows.Scan(&m.Author.ID, &m.Author.Name, &m.Author.Avatar, &m.Body, &m.CreatedAt); err != nil {
+		m := commentOut{Files: []mediaFile{}}
+		var commentID int64
+		if err := rows.Scan(&commentID, &m.Author.ID, &m.Author.Name, &m.Author.Avatar, &m.Body, &m.CreatedAt); err != nil {
 			rows.Close()
 			return err
 		}
 		s.sign(c, &m.Author)
 		m.CreatedAt = iso(m.CreatedAt)
+		m.Files = append(m.Files, files[commentID]...)
 		d.Comments = append(d.Comments, m)
 	}
 	rows.Close()

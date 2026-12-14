@@ -9,50 +9,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 )
 
-// Comments, reviews and deadline requests on a team task.
-
-func (s *server) addComment(c fiber.Ctx) error {
-	me := viewer(c)
-	t, err := s.liveTask(c)
-	if err != nil {
-		return err
-	}
-	b, err := readBody(c)
-	if err != nil {
-		return err
-	}
-	text, ok := b.str("body")
-	if !ok || strings.TrimSpace(text) == "" {
-		return bad("body must be a non-empty string")
-	}
-	text = strings.TrimSpace(text)
-	tx, err := s.db.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	res, err := tx.Exec("INSERT INTO comments (task_id, user_id, comment, created_at, updated_at) VALUES (?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())", t.ID, me.ID, text)
-	if err != nil {
-		return err
-	}
-	commentID, err := res.LastInsertId()
-	if err != nil {
-		return err
-	}
-	if err := logActivity(tx, taskLog(me, t, t.Name, "comment.added", t.AssigneeID, struct {
-		Body string `json:"body"`
-	}{text})); err != nil {
-		return err
-	}
-	var createdAt string
-	if err := tx.QueryRow("SELECT created_at FROM comments WHERE id = ?", commentID).Scan(&createdAt); err != nil {
-		return err
-	}
-	if err := tx.Commit(); err != nil {
-		return err
-	}
-	return c.Status(201).JSON(commentOut{Author: person{me.ID, me.Name, s.avatarURL(c, me.ID, me.Avatar)}, Body: text, CreatedAt: iso(&createdAt)})
-}
+// Reviews and deadline requests on a team task.
 
 // reviewTask: approve → done, reject → back to in progress (0004). The first
 // decision wins (0005).

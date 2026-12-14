@@ -175,7 +175,9 @@ func newApp(s *server) *fiber.App {
 	// 10 MB proof (POST /tasks/:id/proof), so a phone's full-size photo
 	// still gets the route's 413 and its message.
 	// Past it, Fiber drops the connection without an answer.
+	// A comment's files (POST /tasks/:id/comments) get more, and only they do.
 	app := fiber.New(fiber.Config{ErrorHandler: errorHandler, BodyLimit: 32 << 20})
+	app.Server().HeaderReceived = commentBodySize
 
 	// Public: a health check for uptime probes, and login.
 	app.Get("/", func(c fiber.Ctx) error { return c.JSON(fiber.Map{"ok": true}) })
