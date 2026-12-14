@@ -40,6 +40,8 @@ type fakeDrive struct {
 	fail  int      // the status every call answers, when not 0
 	bad   []string // what was wrong with a request
 	calls int
+	// onUpload runs when a file arrives, before it is answered.
+	onUpload func()
 }
 
 var fakeQuery = regexp.MustCompile(`^name = '([^']*)' and '([^']*)' in parents and mimeType = '([^']*)' and trashed = false$`)
@@ -116,6 +118,9 @@ func (f *fakeDrive) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			media, _ := parts.NextPart()
 			n.MimeType = media.Header.Get("Content-Type")
 			n.body, _ = io.ReadAll(media)
+			if f.onUpload != nil {
+				f.onUpload()
+			}
 		} else {
 			json.NewDecoder(r.Body).Decode(n)
 		}

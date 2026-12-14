@@ -324,6 +324,10 @@ func (s *server) serveMediaFile(c fiber.Ctx) error {
 	name := file[strings.LastIndex(file, "/")+1:]
 	if original != nil {
 		name = *original
+		// An image proof is named without one; a download needs it to open.
+		if ext := filepath.Ext(file); !strings.HasSuffix(strings.ToLower(name), strings.ToLower(ext)) {
+			name += ext
+		}
 	}
 	name = strings.NewReplacer(`"`, "", `\`, "", "\r", "", "\n", "").Replace(name)
 	c.Set("Content-Type", contentType)
