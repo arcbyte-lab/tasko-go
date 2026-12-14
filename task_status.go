@@ -32,6 +32,7 @@ func (s *server) moveTask(c fiber.Ctx) error {
 // file's key under MEDIA_DIR with its name and size.
 type newProof struct {
 	kind, file string
+	driveID    *string
 	name       *string
 	size       *int64
 }
@@ -101,8 +102,8 @@ func (s *server) move(c fiber.Ctx, t *teamTaskRow, to string, proofFor func() (*
 		return goneOrChanged(s.db, "tasks", t.ID)
 	}
 	if proof != nil {
-		if _, err := tx.Exec(`INSERT INTO proofs (task_id, user_id, file, kind, original_name, size, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`, t.ID, me.ID, proof.file, proof.kind, proof.name, proof.size); err != nil {
+		if _, err := tx.Exec(`INSERT INTO proofs (task_id, user_id, file, drive_file_id, kind, original_name, size, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`, t.ID, me.ID, proof.file, proof.driveID, proof.kind, proof.name, proof.size); err != nil {
 			return err
 		}
 	}

@@ -1,16 +1,13 @@
 package main
 
 // Image and file proofs (v2-A18, 0030): POST /tasks/:id/proof takes the
-// file as the raw request body, checks it (files.go), keeps it in
-// MEDIA_DIR/proofs/, and sends the task to review, as a link does on the
-// status route.
+// file as the raw request body, checks it (files.go), saves it (drive.go), and
+// sends the task to review, as a link does on the status route. The file is
+// saved before the move's transaction starts, so a slow Drive holds no lock.
 
 import (
-	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/gofiber/fiber/v3"
 )
@@ -34,12 +31,21 @@ func proofName(raw, ext string) string {
 	return name
 }
 
+// imageTitle is an image's name without its extension, as tasko-app shows it:
+// the file kept is a JPEG, whatever came in.
+func imageTitle(name string) string {
+	if title := strings.TrimSuffix(name, filepath.Ext(name)); title != "" {
+		return title
+	}
+	return "image"
+}
+
 func (s *server) postProof(c fiber.Ctx) error {
 	t, err := s.liveTask(c)
 	if err != nil {
 		return err
 	}
-	var written string
+	var saved *newProof
 	err = s.move(c, t, "review", func() (*newProof, error) {
 		rule := ""
 		if t.RequiredProofType != nil {
@@ -52,21 +58,29 @@ func (s *server) postProof(c fiber.Ctx) error {
 		if err != nil {
 			return nil, err
 		}
-		key := fmt.Sprintf("proofs/%d/%d-%d%s", t.ID, viewer(c).ID, time.Now().UnixNano(), ext)
-		path := filepath.Join(s.cfg.mediaDir, filepath.FromSlash(key))
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		// Checked again after the upload; here it saves the wait for one that
+		// can't go through (0028).
+		if err := s.assertSubtasksDone("tasks", t.ID, "review"); err != nil {
 			return nil, err
 		}
-		if err := os.WriteFile(path, body, 0o644); err != nil {
+		key, err := fileKey(s.db, t, "proofs", ext)
+		if err != nil {
 			return nil, err
 		}
-		written = path
+		driveID, err := s.saveFile(key, body)
+		if err != nil {
+			return nil, err
+		}
 		name, size := proofName(c.Query("name"), ext), int64(len(body))
-		return &newProof{kind: rule, file: key, name: &name, size: &size}, nil
+		if rule == "image" {
+			name = imageTitle(name)
+		}
+		saved = &newProof{kind: rule, file: key, driveID: driveID, name: &name, size: &size}
+		return saved, nil
 	})
-	// The move failed after the file was written: nothing points to it.
-	if err != nil && written != "" {
-		os.Remove(written)
+	// The move failed after the file was saved: nothing points to it.
+	if err != nil && saved != nil {
+		s.removeFile(saved.file, saved.driveID)
 	}
 	return err
 }

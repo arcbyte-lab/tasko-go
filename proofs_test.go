@@ -31,7 +31,7 @@ func postProofFile(t *testing.T, token, path, name string, body []byte) (int, st
 func proofFiles(t *testing.T) []string {
 	t.Helper()
 	var files []string
-	filepath.WalkDir(filepath.Join(testMediaDir, "proofs"), func(p string, d os.DirEntry, err error) error {
+	filepath.WalkDir(filepath.Join(testMediaDir, "Tasko App"), func(p string, d os.DirEntry, err error) error {
 		if err == nil && !d.IsDir() {
 			files = append(files, p)
 		}
@@ -41,8 +41,8 @@ func proofFiles(t *testing.T) []string {
 }
 
 func clearProofs(t *testing.T) {
-	os.RemoveAll(filepath.Join(testMediaDir, "proofs"))
-	t.Cleanup(func() { os.RemoveAll(filepath.Join(testMediaDir, "proofs")) })
+	os.RemoveAll(filepath.Join(testMediaDir, "Tasko App"))
+	t.Cleanup(func() { os.RemoveAll(filepath.Join(testMediaDir, "Tasko App")) })
 }
 
 func lastLogChanges(t *testing.T, taskID int64) string {
@@ -64,7 +64,7 @@ func TestProofAnImageUploadSendsTheTaskToReview(t *testing.T) {
 		t.Fatalf("= %d %s", s, raw)
 	}
 	p := detailOf(t, budi, path).Proofs[0]
-	if p.Kind != "image" || p.FileName == nil || *p.FileName != "release shot.png" || p.Size == nil || p.Review.State != "pending" {
+	if p.Kind != "image" || p.FileName == nil || *p.FileName != "release shot" || p.Size == nil || p.Review.State != "pending" {
 		t.Errorf("proof = %+v", p)
 	}
 	// Kept as a JPEG (v2-A35), and the size is the kept file's.
@@ -74,7 +74,7 @@ func TestProofAnImageUploadSendsTheTaskToReview(t *testing.T) {
 	if files := proofFiles(t); len(files) != 1 || filepath.Ext(files[0]) != ".jpg" {
 		t.Errorf("files = %v", files)
 	}
-	if got := lastLogChanges(t, id); !strings.Contains(got, `"proofFile":"release shot.png"`) {
+	if got := lastLogChanges(t, id); !strings.Contains(got, `"proofFile":"release shot"`) {
 		t.Errorf("log = %s", got)
 	}
 	rows := noteRows(t)[before:]
@@ -156,5 +156,82 @@ func TestProofAFailedMoveLeavesNoFile(t *testing.T) {
 	}
 	if files := proofFiles(t); len(files) != 0 {
 		t.Errorf("files left = %v", files)
+	}
+}
+
+func driveIDOf(t *testing.T, taskID int64) *string {
+	t.Helper()
+	var id *string
+	if err := testDB.QueryRow("SELECT drive_file_id FROM proofs WHERE task_id = ? ORDER BY id DESC LIMIT 1", taskID).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+// v2-A37: the proof is in its Drive folder, and opens after the disk is wiped.
+func TestProofGoesToDriveAndOutlivesTheDisk(t *testing.T) {
+	_, out, _ := seedVariants(t)
+	f := withDrive(t)
+	id := variantTask(t, out, "web-needs-proof")
+	path := fmt.Sprintf("/tasks/%d", id)
+	budi := variantUser(t, "budi")
+	if s, raw := postProofFile(t, budi, path, "release shot.png", pngOf(t, twoHalves(60, 40, red, blue))); s != 200 {
+		t.Fatalf("= %d %s", s, raw)
+	}
+	driveID := driveIDOf(t, id)
+	if driveID == nil {
+		t.Fatal("no drive_file_id")
+	}
+	key := one[string](t, "SELECT file FROM proofs WHERE drive_file_id = ?", *driveID)
+	if f.path(*driveID) != key || !strings.HasPrefix(key, "Tasko App/projects/tasko-web/tasks/") || !strings.Contains(key, "/proofs/") {
+		t.Errorf("key %s, in Drive at %s", key, f.path(*driveID))
+	}
+	os.RemoveAll(filepath.Join(testMediaDir, "Tasko App"))
+	res := open(t, detailOf(t, budi, path).Proofs[0].URL)
+	defer res.Body.Close()
+	body, _ := io.ReadAll(res.Body)
+	if got := res.Header.Get("Content-Disposition"); res.StatusCode != 200 || decoded(t, body).Bounds().Dx() != 60 || got != `inline; filename="release shot.jpg"` {
+		t.Errorf("open = %d %q", res.StatusCode, got)
+	}
+}
+
+func TestProofWithDriveDownLeavesTheTaskAsItWas(t *testing.T) {
+	_, out, _ := seedVariants(t)
+	f := withDrive(t)
+	f.fail = 403
+	id := variantTask(t, out, "web-needs-proof")
+	before := one[int](t, "SELECT COUNT(*) FROM proofs WHERE task_id = ?", id)
+	if s, raw := postProofFile(t, variantUser(t, "budi"), fmt.Sprintf("/tasks/%d", id), "x.png", pngOf(t, twoHalves(4, 4, red, blue))); s != 503 || raw != "The file could not be saved. Try again" {
+		t.Errorf("= %d %s", s, raw)
+	}
+	if n := one[int](t, "SELECT COUNT(*) FROM proofs WHERE task_id = ?", id); n != before || one[string](t, "SELECT status FROM tasks WHERE id = ?", id) == "review" || len(proofFiles(t)) != 0 {
+		t.Errorf("%d proofs, files %v", n, proofFiles(t))
+	}
+}
+
+// The task is moved by someone else while its file is on the way to Drive.
+func TestProofThatLosesTheRaceGoesToTheTrash(t *testing.T) {
+	_, out, _ := seedVariants(t)
+	f := withDrive(t)
+	id := variantTask(t, out, "web-needs-proof")
+	before := one[int](t, "SELECT COUNT(*) FROM proofs WHERE task_id = ?", id)
+	f.onUpload = func() { mustExec(t, "UPDATE tasks SET status = 'waiting' WHERE id = ?", id) }
+	if s, raw := postProofFile(t, variantUser(t, "budi"), fmt.Sprintf("/tasks/%d", id), "x.png", pngOf(t, twoHalves(4, 4, red, blue))); s != 409 {
+		t.Errorf("= %d %s", s, raw)
+	}
+	file := f.nodes[len(f.nodes)-1]
+	if file.body == nil || !file.Trashed || len(proofFiles(t)) != 0 {
+		t.Errorf("in Drive %+v, on disk %v", file, proofFiles(t))
+	}
+	if n := one[int](t, "SELECT COUNT(*) FROM proofs WHERE task_id = ?", id); n != before {
+		t.Errorf("%d proofs", n)
+	}
+}
+
+func TestProofImageTitles(t *testing.T) {
+	for name, want := range map[string]string{"release shot.png": "release shot", "v1.2.jpg": "v1.2", ".png": "image", "proof": "proof"} {
+		if got := imageTitle(name); got != want {
+			t.Errorf("imageTitle(%q) = %q", name, got)
+		}
 	}
 }
