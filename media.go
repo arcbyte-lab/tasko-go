@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"io/fs"
 	"mime"
 	"net/url"
 	"os"
@@ -25,7 +26,8 @@ import (
 // tasks are left out, as in every tab. Ported from tasko-cloudflare
 // src/media.ts.
 //
-// The bytes live under MEDIA_DIR (they were in R2, 0019). The app gets a
+// The bytes live under MEDIA_DIR, and uploads in Google Drive behind it
+// (drive.go; they were in R2, 0019). The app gets a
 // link signed here that lasts an hour, so an image widget can load it
 // without the login token.
 
@@ -280,16 +282,16 @@ func (s *server) serveMediaFile(c fiber.Ctx) error {
 		return fail(403, "This link is not valid or has expired")
 	}
 	source, rowID, _ := strings.Cut(id, "-")
-	query := "SELECT file, original_name, mime FROM attachments WHERE id = ?"
+	query := "SELECT file, drive_file_id, original_name, mime FROM attachments WHERE id = ?"
 	if source == "proof" {
-		query = "SELECT file, original_name, NULL FROM proofs WHERE id = ?"
+		query = "SELECT file, drive_file_id, original_name, NULL FROM proofs WHERE id = ?"
 	}
 	if source == "avatar" {
-		query = "SELECT COALESCE(avatar, ''), NULL, NULL FROM users WHERE id = ?"
+		query = "SELECT COALESCE(avatar, ''), NULL, NULL, NULL FROM users WHERE id = ?"
 	}
 	var file string
-	var original, mimeType *string
-	err = s.db.QueryRow(query, rowID).Scan(&file, &original, &mimeType)
+	var driveID, original, mimeType *string
+	err = s.db.QueryRow(query, rowID).Scan(&file, &driveID, &original, &mimeType)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
@@ -298,7 +300,12 @@ func (s *server) serveMediaFile(c fiber.Ctx) error {
 	if err != nil || isLink(file) || !filepath.IsLocal(filepath.FromSlash(file)) {
 		return missing()
 	}
-	path := filepath.Join(s.cfg.mediaDir, filepath.FromSlash(file))
+	if err := s.cacheFile(file, driveID); errors.Is(err, fs.ErrNotExist) {
+		return missing()
+	} else if err != nil {
+		return err
+	}
+	path := s.mediaPath(file)
 	info, err := os.Stat(path)
 	if err != nil || info.IsDir() {
 		return missing()
