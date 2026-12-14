@@ -57,19 +57,21 @@ func TestProofAnImageUploadSendsTheTaskToReview(t *testing.T) {
 	path := fmt.Sprintf("/tasks/%d", id)
 	budi := variantUser(t, "budi")
 	before := len(noteRows(t))
+	shot := pngOf(t, twoHalves(60, 40, red, blue))
 
-	s, raw := postProofFile(t, budi, path, "release shot.png", pngBytes)
+	s, raw := postProofFile(t, budi, path, "release shot.png", shot)
 	if s != 200 || decode[task](t, raw).Status != "review" {
 		t.Fatalf("= %d %s", s, raw)
 	}
 	p := detailOf(t, budi, path).Proofs[0]
-	if p.Kind != "image" || p.FileName == nil || *p.FileName != "release shot.png" || p.Size == nil || *p.Size != int64(len(pngBytes)) || p.Review.State != "pending" {
+	if p.Kind != "image" || p.FileName == nil || *p.FileName != "release shot.png" || p.Size == nil || p.Review.State != "pending" {
 		t.Errorf("proof = %+v", p)
 	}
-	if status, mime, body := openBody(t, p.URL); status != 200 || mime != "image/png" || !bytes.Equal(body, pngBytes) {
-		t.Errorf("open = %d %s %d bytes", status, mime, len(body))
+	// Kept as a JPEG (v2-A35), and the size is the kept file's.
+	if status, mime, body := openBody(t, p.URL); status != 200 || mime != "image/jpeg" || int64(len(body)) != *p.Size || decoded(t, body).Bounds().Dx() != 60 {
+		t.Errorf("open = %d %s %d bytes, size %d", status, mime, len(body), *p.Size)
 	}
-	if files := proofFiles(t); len(files) != 1 || filepath.Ext(files[0]) != ".png" {
+	if files := proofFiles(t); len(files) != 1 || filepath.Ext(files[0]) != ".jpg" {
 		t.Errorf("files = %v", files)
 	}
 	if got := lastLogChanges(t, id); !strings.Contains(got, `"proofFile":"release shot.png"`) {
@@ -81,7 +83,7 @@ func TestProofAnImageUploadSendsTheTaskToReview(t *testing.T) {
 	}
 }
 
-func TestProofAFileTakesAnyTypeAndMediaListsIt(t *testing.T) {
+func TestProofAFileIsKeptAsItCameAndMediaListsIt(t *testing.T) {
 	_, out, _ := seedVariants(t)
 	clearProofs(t)
 	id := variantTask(t, out, "web-self-review")
@@ -111,7 +113,9 @@ func TestProofRefusals(t *testing.T) {
 	image := fmt.Sprintf("/tasks/%d", variantTask(t, out, "web-needs-proof"))
 	link := fmt.Sprintf("/tasks/%d", variantTask(t, out, "web-sub-link"))
 	budi, mira := variantUser(t, "budi"), variantUser(t, "mira")
-	big := append(append([]byte{}, pngBytes...), make([]byte, proofMaxBytes)...)
+	file := fmt.Sprintf("/tasks/%d", variantTask(t, out, "web-self-review"))
+	ana := variantUser(t, "ana")
+	big := append(append([]byte{}, pngBytes...), make([]byte, fileMaxBytes)...)
 	for _, tc := range []struct {
 		name, token, path string
 		body              []byte
@@ -119,6 +123,8 @@ func TestProofRefusals(t *testing.T) {
 	}{
 		{"over 10 MB", budi, image, big, 413},
 		{"text to an Image task", budi, image, []byte("not an image"), 415},
+		{"a broken image", budi, image, pngBytes, 415},
+		{"an image to a File task", ana, file, pngOf(t, twoHalves(4, 4, red, blue)), 415},
 		{"empty", budi, image, nil, 400},
 		{"an upload to a Link task", budi, link, pngBytes, 422},
 		{"not the assignee", mira, image, pngBytes, 403},
@@ -145,7 +151,7 @@ func TestProofAFailedMoveLeavesNoFile(t *testing.T) {
 	// A sub-task still open holds the parent back (0028), after the file is read.
 	mustExec(t, `INSERT INTO tasks (code, division_id, project_id, creator_id, assignee_id, parent_id, name, priority_level, status, created_at, updated_at)
 		SELECT CONCAT(code, '-S'), division_id, project_id, creator_id, assignee_id, id, 'Open sub-task', 2, 'waiting', UTC_TIMESTAMP(), UTC_TIMESTAMP() FROM tasks WHERE id = ?`, id)
-	if s, raw := postProofFile(t, variantUser(t, "budi"), fmt.Sprintf("/tasks/%d", id), "x.png", pngBytes); s != 409 {
+	if s, raw := postProofFile(t, variantUser(t, "budi"), fmt.Sprintf("/tasks/%d", id), "x.png", pngOf(t, twoHalves(4, 4, red, blue))); s != 409 {
 		t.Errorf("= %d %s", s, raw)
 	}
 	if files := proofFiles(t); len(files) != 0 {

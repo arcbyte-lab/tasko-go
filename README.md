@@ -114,6 +114,7 @@ that, split it by concern. Every route is registered in `newApp` in `main.go`.
 | `discussions.go` | the Discussion list, and the `/activity` log pages |
 | `notifications.go` | `notify`, and the bell routes |
 | `media.go` | media folders, a task's files, signed file links |
+| `files.go` | what an uploaded file may be, and shrinking images (proofs, discussion files) |
 
 **Data and tools**
 

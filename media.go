@@ -322,6 +322,13 @@ func (s *server) serveMediaFile(c fiber.Ctx) error {
 	c.Set("Content-Type", contentType)
 	c.Set("ETag", fmt.Sprintf(`"%x-%x"`, info.Size(), info.ModTime().UnixNano()))
 	c.Set("Cache-Control", fmt.Sprintf("private, max-age=%d", max(0, int64(exp)-time.Now().Unix())))
-	c.Set("Content-Disposition", fmt.Sprintf(`inline; filename="%s"`, name))
+	// Only an image or a PDF opens in the browser. Anything else downloads, so
+	// an uploaded HTML page or SVG can't run scripts on the API's address.
+	disposition := "attachment"
+	if contentType == "application/pdf" || strings.HasPrefix(contentType, "image/") && !strings.HasPrefix(contentType, "image/svg") {
+		disposition = "inline"
+	}
+	c.Set("X-Content-Type-Options", "nosniff")
+	c.Set("Content-Disposition", fmt.Sprintf(`%s; filename="%s"`, disposition, name))
 	return c.Send(body)
 }

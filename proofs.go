@@ -1,12 +1,12 @@
 package main
 
 // Image and file proofs (v2-A18, 0030): POST /tasks/:id/proof takes the
-// file as the raw request body, keeps it in MEDIA_DIR/proofs/, and sends
-// the task to review, as a link does on the status route.
+// file as the raw request body, checks it (files.go), keeps it in
+// MEDIA_DIR/proofs/, and sends the task to review, as a link does on the
+// status route.
 
 import (
 	"fmt"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,10 +14,6 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 )
-
-const proofMaxBytes = 10 << 20
-
-var imageExt = map[string]string{"image/jpeg": ".jpg", "image/png": ".png"}
 
 // proofName is the file's own name from ?name=, without folders or control
 // characters, or "proof" with the extension when none is given.
@@ -52,23 +48,9 @@ func (s *server) postProof(c fiber.Ctx) error {
 		if rule != "image" && rule != "file" {
 			return nil, fail(422, "This task takes a link as its proof, not an upload")
 		}
-		body := c.Body()
-		if len(body) == 0 {
-			return nil, bad("The proof is empty")
-		}
-		if len(body) > proofMaxBytes {
-			return nil, fail(413, "The proof must be 10 MB or less")
-		}
-		ext := strings.ToLower(filepath.Ext(proofName(c.Query("name"), "")))
-		if rule == "image" {
-			var ok bool
-			if ext, ok = imageExt[http.DetectContentType(body)]; !ok {
-				return nil, fail(415, "This task's proof must be a JPG or PNG")
-			}
-		}
-		// The stored key keeps only a short, plain extension; the name keeps the rest.
-		if len(ext) > 10 || strings.ContainsAny(ext, ` "'\`) {
-			ext = ""
+		ext, body, err := proofFile(rule, proofName(c.Query("name"), ""), c.Body())
+		if err != nil {
+			return nil, err
 		}
 		key := fmt.Sprintf("proofs/%d/%d-%d%s", t.ID, viewer(c).ID, time.Now().UnixNano(), ext)
 		path := filepath.Join(s.cfg.mediaDir, filepath.FromSlash(key))
