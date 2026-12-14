@@ -137,7 +137,7 @@ func TestDiscussionVariants(t *testing.T) {
 	mira := variantUser(t, "mira")
 	l := getJSON[discussionsJSON](t, mira, "/discussions")
 	got := names(l.Discussions, func(d discussion) string { return d.Name })
-	want := []string{"Publish the changelog", "Reply to the design review", "Fix the broken sign-up link", "Reconcile the onboarding", "Renew SSL certificate", "Migrate CMS users"}
+	want := []string{"Publish the changelog", "Reply to the design review", "Fix the broken sign-up link", "Reconcile the onboarding", "Renew SSL certificate", "Translate the pricing page", "Migrate CMS users"}
 	if len(got) != len(want) {
 		t.Fatalf("= %v", got)
 	}

@@ -166,14 +166,19 @@
     { "id": "cm-overdue-3", "task": "web-overdue", "user": "ana", "body": "Any news? Sign-ups dropped this week.", "hoursAgo": 5, "why": "F6: a later day, unread for Mira" },
     { "id": "cm-long", "task": "web-long", "user": "rangga", "body": "I mapped every event in the onboarding funnel to the marketing names, except the three that fire twice on Android; those need a decision from the analytics owner before we can rename them, so I left them as they are and wrote them up in the doc.", "hoursAgo": 30, "why": "F6: a long name and a long last comment, read" },
     { "id": "cm-division", "task": "tech-division-task", "user": "citra", "body": "The certificate expires on the 20th.", "hoursAgo": 48, "why": "F6: a division task's thread, read" },
-    { "id": "cm-cancelled", "task": "cms-frozen", "user": "ana", "body": "Stopping this: the CMS is being retired.", "hoursAgo": 120, "why": "F6: the cancelled project's thread, kept and read-only (0029)" }
+    { "id": "cm-cancelled", "task": "cms-frozen", "user": "ana", "body": "Stopping this: the CMS is being retired.", "hoursAgo": 120, "why": "F6: the cancelled project's thread, kept and read-only (0029)" },
+    { "id": "cm-files-mixed", "task": "web-extension", "user": "ana", "body": "The page as it is now, and the words to translate.", "hoursAgo": 62, "why": "0042: an image and a document in one comment" },
+    { "id": "cm-files-five", "task": "web-extension", "user": "mira", "body": "All five screens, in Indonesian.", "hoursAgo": 60, "why": "0042: five images with text: the grid, three across, then two" },
+    { "id": "cm-files-long", "task": "web-extension", "user": "budi", "body": "The glossary we agreed on.", "hoursAgo": 59, "why": "0042: a document with a long file name" },
+    { "id": "cm-files-only", "task": "web-extension", "user": "mira", "body": "", "hoursAgo": 57, "why": "0042: one image and no text, and the last word in its thread: the Discussion list has no text to show" }
   ],
   "reads": [
     { "id": "rd-resubmitted", "user": "mira", "task": "web-resubmitted", "hoursAgo": 0, "why": "F6: Mira has read her own thread" },
     { "id": "rd-overdue", "user": "mira", "task": "web-overdue", "hoursAgo": 70, "why": "F6: read up to her reply; Ana's later comment is unread" },
     { "id": "rd-long", "user": "mira", "task": "web-long", "hoursAgo": 20, "why": "F6: read" },
     { "id": "rd-division", "user": "mira", "task": "tech-division-task", "hoursAgo": 40, "why": "F6: read" },
-    { "id": "rd-cancelled", "user": "mira", "task": "cms-frozen", "hoursAgo": 100, "why": "F6: read" }
+    { "id": "rd-cancelled", "user": "mira", "task": "cms-frozen", "hoursAgo": 100, "why": "F6: read" },
+    { "id": "rd-files", "user": "mira", "task": "web-extension", "hoursAgo": 56, "why": "0042: read, so the thread adds nothing unread" }
   ],
   "attachments": [
     { "id": "at-nav-shot", "task": "web-in-progress", "user": "mira", "name": "Screenshot 2026-10-06 at 11.51.39.png", "sample": "sample-landscape.png", "mime": "image/png", "size": 8500, "width": 1280, "height": 720, "hoursAgo": 26, "why": "F7: the newest of a task's two images and a document: the viewer's \"1 / 2\"" },
@@ -183,7 +188,16 @@
     { "id": "at-app", "task": "app-waiting", "user": "ana", "name": "api-contract-draft.pdf", "sample": "sample.pdf", "mime": "application/pdf", "size": 96000, "hoursAgo": 72, "why": "F7: a second project's folder" },
     { "id": "at-division", "task": "tech-division-task", "user": "citra", "name": "ssl-expiry.png", "sample": "sample-landscape.png", "mime": "image/png", "size": 24000, "width": 1280, "height": 720, "hoursAgo": 48, "why": "F7: a division's own task: the Divisions tab" },
     { "id": "at-old-site", "task": "old-done", "user": "mira", "name": "old-blog-archive.png", "sample": "sample-portrait.png", "mime": "image/png", "size": 51000, "width": 720, "height": 1280, "hoursAgo": 600, "why": "F7: a completed project's folder, the oldest" },
-    { "id": "at-cancelled", "task": "cms-frozen", "user": "ana", "name": "cms-users-export.csv", "sample": "sample.csv", "mime": "text/csv", "size": 4000, "hoursAgo": 140, "why": "F7: the cancelled project's folder, kept in Media (0029)" }
+    { "id": "at-cancelled", "task": "cms-frozen", "user": "ana", "name": "cms-users-export.csv", "sample": "sample.csv", "mime": "text/csv", "size": 4000, "hoursAgo": 140, "why": "F7: the cancelled project's folder, kept in Media (0029)" },
+    { "id": "at-cm-page", "comment": "cm-files-mixed", "task": "web-extension", "user": "ana", "name": "pricing page now", "sample": "sample-landscape.png", "mime": "image/png", "size": 64000, "width": 1280, "height": 720, "hoursAgo": 62, "why": "0042: a comment's image, named without its extension as uploads are" },
+    { "id": "at-cm-words", "comment": "cm-files-mixed", "task": "web-extension", "user": "ana", "name": "words-to-translate.csv", "sample": "sample.csv", "mime": "text/csv", "size": 3200, "hoursAgo": 62, "why": "0042: the document beside it" },
+    { "id": "at-cm-screen-1", "comment": "cm-files-five", "task": "web-extension", "user": "mira", "name": "pricing top", "sample": "sample-portrait.png", "mime": "image/png", "size": 91000, "width": 720, "height": 1280, "hoursAgo": 60, "why": "0042: 1 of 5 in one comment" },
+    { "id": "at-cm-screen-2", "comment": "cm-files-five", "task": "web-extension", "user": "mira", "name": "pricing plans", "sample": "sample-portrait.png", "mime": "image/png", "size": 92000, "width": 720, "height": 1280, "hoursAgo": 60, "why": "0042: 2 of 5 in one comment" },
+    { "id": "at-cm-screen-3", "comment": "cm-files-five", "task": "web-extension", "user": "mira", "name": "pricing table wide", "sample": "sample-landscape.png", "mime": "image/png", "size": 93000, "width": 1280, "height": 720, "hoursAgo": 60, "why": "0042: 3 of 5 in one comment, landscape among portraits" },
+    { "id": "at-cm-screen-4", "comment": "cm-files-five", "task": "web-extension", "user": "mira", "name": "pricing questions", "sample": "sample-portrait.png", "mime": "image/png", "size": 94000, "width": 720, "height": 1280, "hoursAgo": 60, "why": "0042: 4 of 5 in one comment" },
+    { "id": "at-cm-screen-5", "comment": "cm-files-five", "task": "web-extension", "user": "mira", "name": "pricing footer", "sample": "sample-portrait.png", "mime": "image/png", "size": 95000, "width": 720, "height": 1280, "hoursAgo": 60, "why": "0042: 5 of 5 in one comment" },
+    { "id": "at-cm-glossary", "comment": "cm-files-long", "task": "web-extension", "user": "budi", "name": "Glossary of pricing and subscription terms agreed with the marketing and legal teams, Indonesian and English, second edition.pdf", "sample": "sample.pdf", "mime": "application/pdf", "size": 410000, "hoursAgo": 59, "why": "0042: a long name in a comment" },
+    { "id": "at-cm-alone", "comment": "cm-files-only", "task": "web-extension", "user": "mira", "name": "final check", "sample": "sample-landscape.png", "mime": "image/png", "size": 71000, "width": 1280, "height": 720, "hoursAgo": 57, "why": "0042: the only file of a comment with no text" }
   ],
   "recurring": [
     { "id": "rec-standup", "division": "tech", "creator": "ana", "assignee": "budi", "name": "Standup notes", "note": "Post yesterday, today and blockers in the team thread.", "priority": 2, "frequency": "weekly", "every": 1, "weekdays": [1, 2, 3, 4, 5], "dueTime": "09:00", "status": "Active", "createdDaysAgo": 5, "why": "F8: every weekday, never ends; \"5 tasks\": done, done late, overdue and the current one" },
