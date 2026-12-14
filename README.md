@@ -92,7 +92,8 @@ that, split it by concern. Every route is registered in `newApp` in `main.go`.
 | `task_status.go` | status moves (the checkbox rules) |
 | `task_subtasks.go` | subtasks, team and personal |
 | `task_detail.go` | `GET /tasks/:id` and Task Detail |
-| `task_review.go` | comments, reviews, deadline requests |
+| `comments.go` | adding a comment, with or without files |
+| `task_review.go` | reviews, deadline requests |
 | `proofs.go` | proof upload (image or file) that sends a task to review |
 
 **Projects**

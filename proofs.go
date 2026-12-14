@@ -15,7 +15,7 @@ import (
 // proofName is the file's own name from ?name=, without folders or control
 // characters, or "proof" with the extension when none is given.
 func proofName(raw, ext string) string {
-	name := raw[strings.LastIndexAny(raw, `/\`)+1:]
+	name := strings.ToValidUTF8(raw[strings.LastIndexAny(raw, `/\`)+1:], "")
 	name = strings.TrimSpace(strings.Map(func(r rune) rune {
 		if r < 32 || r == 127 {
 			return -1
@@ -23,7 +23,7 @@ func proofName(raw, ext string) string {
 		return r
 	}, name))
 	if len(name) > 200 {
-		name = name[len(name)-200:]
+		name = strings.ToValidUTF8(name[len(name)-200:], "") // the cut may split a letter
 	}
 	if name == "" || name == "." || name == ".." {
 		return "proof" + ext

@@ -184,6 +184,26 @@ type mediaFile struct {
 	Uploader   idName  `json:"uploader"`
 }
 
+// describe fills in what a row's file is to the app: its type, its name and a
+// link that opens it. Source and the plain columns are set already.
+func (s *server) describe(c fiber.Ctx, f *mediaFile, rowID int64, file string, original *string) {
+	f.Type = fileType(file, f.Mime)
+	f.ID = fmt.Sprintf("%s-%d", f.Source, rowID)
+	f.UploadedAt = iso(f.UploadedAt)
+	if isLink(file) {
+		if u, err := url.Parse(file); err == nil {
+			f.Name = u.Host
+		}
+		f.URL = file
+		return
+	}
+	f.Name = file[strings.LastIndex(file, "/")+1:]
+	if original != nil {
+		f.Name = *original
+	}
+	f.URL = signedURL(s.cfg.mediaURLKey, c.BaseURL(), f.ID, time.Now())
+}
+
 // taskFiles is a task's files, newest first. `kind` is all (the default),
 // images or documents.
 func (s *server) taskFiles(c fiber.Ctx) error {
@@ -219,26 +239,9 @@ func (s *server) taskFiles(c fiber.Ctx) error {
 		if err := rows.Scan(&f.Source, &rowID, &file, &original, &f.Size, &f.Mime, &f.Width, &f.Height, &f.UploadedAt, &f.Uploader.ID, &f.Uploader.Name); err != nil {
 			return err
 		}
-		f.Type = fileType(file, f.Mime)
-		if only != "" && f.Type != only {
-			continue
+		if s.describe(c, &f, rowID, file, original); only == "" || f.Type == only {
+			files = append(files, f)
 		}
-		f.ID = fmt.Sprintf("%s-%d", f.Source, rowID)
-		f.UploadedAt = iso(f.UploadedAt)
-		switch {
-		case isLink(file):
-			if u, err := url.Parse(file); err == nil {
-				f.Name = u.Host
-			}
-			f.URL = file
-		default:
-			f.Name = file[strings.LastIndex(file, "/")+1:]
-			if original != nil {
-				f.Name = *original
-			}
-			f.URL = signedURL(s.cfg.mediaURLKey, c.BaseURL(), f.ID, time.Now())
-		}
-		files = append(files, f)
 	}
 	if err := rows.Err(); err != nil {
 		return err
