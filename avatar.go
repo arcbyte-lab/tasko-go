@@ -48,18 +48,22 @@ func (s *server) signedUser(c fiber.Ctx, u user) user {
 func (s *server) getMe(c fiber.Ctx) error { return c.JSON(s.signedUser(c, viewer(c))) }
 
 // putAvatar takes the photo as the raw request body. Its type is read from
-// the bytes, not from Content-Type. A new photo replaces the old one.
+// the bytes, not from Content-Type. It is kept as a small upright JPEG, which
+// drops its GPS position (v2-A40). A new photo replaces the old one.
 func (s *server) putAvatar(c fiber.Ctx) error {
 	me := viewer(c)
 	body := c.Body()
 	if len(body) > avatarMaxBytes {
 		return fail(413, "The photo must be 5 MB or less")
 	}
-	ext, ok := map[string]string{"image/jpeg": ".jpg", "image/png": ".png"}[http.DetectContentType(body)]
-	if !ok {
+	if kind := http.DetectContentType(body); kind != "image/jpeg" && kind != "image/png" {
 		return fail(415, "The photo must be a JPG or PNG")
 	}
-	key := fmt.Sprintf("avatars/%d-%d%s", me.ID, time.Now().UnixNano(), ext)
+	body, err := shrinkImage(body)
+	if err != nil {
+		return err
+	}
+	key := fmt.Sprintf("avatars/%d-%d.jpg", me.ID, time.Now().UnixNano())
 	path := filepath.Join(s.cfg.mediaDir, filepath.FromSlash(key))
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
@@ -68,7 +72,7 @@ func (s *server) putAvatar(c fiber.Ctx) error {
 		return err
 	}
 	var old *string
-	err := s.db.QueryRow("SELECT avatar FROM users WHERE id = ?", me.ID).Scan(&old)
+	err = s.db.QueryRow("SELECT avatar FROM users WHERE id = ?", me.ID).Scan(&old)
 	if err == nil {
 		_, err = s.db.Exec("UPDATE users SET avatar = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?", key, me.ID)
 	}

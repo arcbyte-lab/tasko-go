@@ -14,10 +14,8 @@ import (
 	"time"
 )
 
-var (
-	pngBytes = append([]byte("\x89PNG\r\n\x1a\n"), bytes.Repeat([]byte{1}, 64)...)
-	jpgBytes = append([]byte("\xff\xd8\xff\xe0"), bytes.Repeat([]byte{2}, 64)...)
-)
+// pngBytes starts as a PNG, then isn't one.
+var pngBytes = append([]byte("\x89PNG\r\n\x1a\n"), bytes.Repeat([]byte{1}, 64)...)
 
 func putAvatar(t *testing.T, token string, body []byte) (int, string) {
 	t.Helper()
@@ -58,20 +56,27 @@ func TestAvatarUploadAJPGOrPNGAndItsLinkServesIt(t *testing.T) {
 	clearAvatars(t)
 	mira := asUser(t, "mira")
 	for _, tc := range []struct {
+		name string
 		body []byte
-		mime string
-	}{{pngBytes, "image/png"}, {jpgBytes, "image/jpeg"}} {
+	}{{"a PNG", pngOf(t, twoHalves(40, 80, red, blue))}, {"a phone's photo", phonePhoto(t, twoHalves(80, 40, red, blue), 6)}} {
 		s, raw := putAvatar(t, mira, tc.body)
 		u := decode[user](t, raw)
 		if s != 200 || u.ID != 1 || u.Avatar == nil || !strings.Contains(*u.Avatar, "/media/files/avatar-1?exp=") {
-			t.Fatalf("put %s = %d %s", tc.mime, s, raw)
+			t.Fatalf("put %s = %d %s", tc.name, s, raw)
 		}
 		status, mime, body := openBody(t, *u.Avatar)
-		if status != 200 || mime != tc.mime || !bytes.Equal(body, tc.body) {
-			t.Errorf("open %s = %d %s %d bytes", tc.mime, status, mime, len(body))
+		if status != 200 || mime != "image/jpeg" {
+			t.Fatalf("open %s = %d %s %d bytes", tc.name, status, mime, len(body))
+		}
+		// Kept upright, with no EXIF and so no GPS position (v2-A40).
+		if b := decoded(t, body).Bounds(); b.Dx() != 40 || b.Dy() != 80 {
+			t.Errorf("%s is kept %v", tc.name, b)
+		}
+		if bytes.Contains(body, []byte("GPS")) || bytes.Contains(body, []byte("Exif")) {
+			t.Errorf("%s keeps its EXIF", tc.name)
 		}
 	}
-	// The second upload replaced the first: one file left, the JPG.
+	// The second upload replaced the first: one file left.
 	if files := avatarFiles(t); len(files) != 1 || filepath.Ext(files[0]) != ".jpg" {
 		t.Errorf("files = %v", files)
 	}
@@ -92,6 +97,7 @@ func TestAvatarRefusesOtherTypesAndBigFiles(t *testing.T) {
 		{"text", []byte("hello, not a photo"), 415},
 		{"empty", nil, 415},
 		{"a GIF", []byte("GIF89a......"), 415},
+		{"a broken image", pngBytes, 415},
 		{"over 5 MB", append(append([]byte{}, pngBytes...), make([]byte, avatarMaxBytes)...), 413},
 	} {
 		if s, raw := putAvatar(t, mira, tc.body); s != tc.status {
@@ -106,10 +112,27 @@ func TestAvatarRefusesOtherTypesAndBigFiles(t *testing.T) {
 	}
 }
 
+func TestAvatarABrokenPhotoLeavesTheOldOne(t *testing.T) {
+	resetDB(t)
+	clearAvatars(t)
+	mira := asUser(t, "mira")
+	putAvatar(t, mira, pngOf(t, twoHalves(8, 8, red, blue)))
+	before := avatarFiles(t)
+	if s, raw := putAvatar(t, mira, pngBytes); s != 415 {
+		t.Errorf("= %d %s", s, raw)
+	}
+	if files := avatarFiles(t); len(before) != 1 || len(files) != 1 || files[0] != before[0] {
+		t.Errorf("files = %v, were %v", files, before)
+	}
+	if s, _, _ := openBody(t, *getJSON[user](t, mira, "/me").Avatar); s != 200 {
+		t.Errorf("the old photo = %d", s)
+	}
+}
+
 func TestAvatarLinkFailsTamperedExpiredOrWithoutAPhoto(t *testing.T) {
 	resetDB(t)
 	clearAvatars(t)
-	_, raw := putAvatar(t, asUser(t, "mira"), pngBytes)
+	_, raw := putAvatar(t, asUser(t, "mira"), pngOf(t, twoHalves(8, 8, red, blue)))
 	link := *decode[user](t, raw).Avatar
 	expired := signedURL("test-media-key", "http://x", "avatar-1", time.Now().Add(-2*linkSeconds*time.Second))
 	noPhoto := signedURL("test-media-key", "http://x", "avatar-3", time.Now())
@@ -133,7 +156,7 @@ func TestAvatarEveryUserPayloadCarriesTheLinkOrNull(t *testing.T) {
 	resetDB(t)
 	clearAvatars(t)
 	mira, ana, budi := asUser(t, "mira"), asUser(t, "ana"), asUser(t, "budi")
-	putAvatar(t, mira, pngBytes)
+	putAvatar(t, mira, pngOf(t, twoHalves(8, 8, red, blue)))
 	isLink := func(p *string) bool { return p != nil && strings.Contains(*p, "/media/files/avatar-1?") }
 	check := func(what string, ok bool) {
 		t.Helper()
