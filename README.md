@@ -20,11 +20,11 @@ Settings come from the environment, or from a `.env` file in this folder
 | `DB_USER`, `DB_PASSWORD` | `root`, empty | the MySQL login |
 | `TEST_DB_NAME` | `DB_NAME` + `_test` | the database the tests wipe |
 | `MEDIA_DIR` | `media` | where media files are kept; with Google Drive, a cache for the uploads that are there (profile photos, seeded files and older uploads are only here) |
-| `MEDIA_URL_KEY` | empty | the secret that signs media links |
+| `MEDIA_URL_KEY` | none, required to serve | the secret that signs media links: any long random string, such as `openssl rand -hex 32` |
 | `GOOGLE_DRIVE_CREDENTIALS` | empty | path to a service account's JSON key (never committed) |
 | `GOOGLE_DRIVE_FOLDER_ID` | empty | the Shared Drive, or a folder in it, that keeps uploads; the service account must be its Content manager |
 
-Leave both `GOOGLE_DRIVE_*` empty to keep files on disk only. With one of them, or a key file that can't be read, the server does not start.
+Leave both `GOOGLE_DRIVE_*` empty to keep files on disk only. With one of them, a key file that can't be read, or a folder the service account can't find, the server does not start. If Google can't be reached at startup, it logs that and starts.
 
 Create the two databases once:
 

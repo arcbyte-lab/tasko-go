@@ -74,6 +74,23 @@ func newDriveStore(credentials, root string, opts ...option.ClientOption) (*driv
 	return &driveStore{srv: srv, root: root, folders: map[string]string{}}, nil
 }
 
+var errRootGone = errors.New("the folder in GOOGLE_DRIVE_FOLDER_ID is not there, is in the trash, or is not shared with the service account")
+
+// checkRoot asks Drive for the root, so a wrong GOOGLE_DRIVE_FOLDER_ID stops
+// the server at startup instead of failing the first upload. Any other failure
+// is only logged: the API must still start while Google can't be reached.
+func (d *driveStore) checkRoot() error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	gone, err := d.firstGone(ctx, []string{d.root})
+	if err != nil {
+		log.Printf("Drive: could not be checked, uploads may fail: %v", err)
+	} else if gone == 0 {
+		return errRootGone
+	}
+	return nil
+}
+
 // folder is the ID of a folder path under the root, made where it is missing.
 func (d *driveStore) folder(ctx context.Context, dir string) (string, error) {
 	d.mu.Lock()
@@ -95,7 +112,7 @@ func (d *driveStore) folder(ctx context.Context, dir string) (string, error) {
 		return "", err
 	}
 	if gone == 0 {
-		return "", fmt.Errorf("the folder in GOOGLE_DRIVE_FOLDER_ID is gone or in the trash")
+		return "", errRootGone
 	}
 	if gone > 0 {
 		clear(d.folders)
