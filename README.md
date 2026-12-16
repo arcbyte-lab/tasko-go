@@ -66,6 +66,38 @@ go test ./...
 The tests drop every table in `TEST_DB_NAME`, migrate it, and empty it
 before each test. They refuse to run if it is the server's own database.
 
+## Contract check
+
+`go run . contract` sends the v2 app's requests (F1 to F8) to a running
+server and checks each status code and the shape of each JSON answer
+against `contract_shapes.json`. tasko-go is the reference; tasko-app's
+`/api/v2` must pass the same run, so the app can use either one.
+
+```sh
+# tasko-go, seeded: Ana is an admin of division 1, Mira a member
+go run . contract -base http://127.0.0.1:9000 -lead ana@arcbyte.dev:password -member mira@arcbyte.dev:password -division 1
+
+# tasko-app: logins are NIKs
+go run . contract -base https://<tasko-app>/api/v2 -lead <nik>:<password> -member <nik>:<password> -division <id>
+```
+
+It stops at the first difference and names the step, the route and the key.
+It makes its own data, named `contract-<time>`, and cancels the projects it
+made; the member's name and password are put back, their photo is replaced
+and their notifications end up read. Run it on seed or test data, not on
+real people.
+
+When tasko-go's answers change on purpose, record the shapes again from a
+fresh seed (a member who already has a photo would record `avatar` as never
+null), and review the diff of `contract_shapes.json` like code:
+
+```sh
+go run . seed
+go run . contract -base http://127.0.0.1:9000 -lead ana@arcbyte.dev:password -member mira@arcbyte.dev:password -division 1 -record contract_shapes.json
+```
+
+A value tasko-go only sent as `null` in that run is not checked.
+
 ## Where things are
 
 One Go package, `main`. No file is longer than 600 lines; when one grows past
@@ -130,6 +162,7 @@ that, split it by concern. Every route is registered in `newApp` in `main.go`.
 | `seed_json.go` | JSON that keeps key order, written as `JSON.stringify` writes it |
 | `seed_variants.go` | `variants.json` to SQL and to the app's fixture |
 | `users.go` | `go run . users`: SQL for real users |
+| `contract.go`, `contract_shapes.json` | `go run . contract`: the v2 app's requests against any server, and tasko-go's answer shapes |
 | `migrations/` | the schema, applied in order on start |
 | `seed/` | the seed SQL, `variants.json`, and sample media |
 
