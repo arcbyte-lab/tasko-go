@@ -276,6 +276,13 @@ func main() {
 		}
 		return
 	}
+	// The contract check talks to a server over HTTP; it needs no database.
+	if len(os.Args) > 1 && os.Args[1] == "contract" {
+		if err := contractCommand(os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	cfg := configFromEnv()
 	db, err := openDB(cfg.db)
 	if err != nil {

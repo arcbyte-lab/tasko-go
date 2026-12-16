@@ -1,0 +1,941 @@
+{
+  "add member": {
+    "role": "string",
+    "user": {
+      "id": "number",
+      "name": "string"
+    }
+  },
+  "add personal sub-task": {
+    "assigneeId": "null",
+    "code": "null",
+    "completedAt": "null",
+    "creatorId": "number",
+    "description": "null",
+    "dueDate": "null",
+    "id": "number",
+    "name": "string",
+    "parentId": "number",
+    "personal": "bool",
+    "priority": "number",
+    "recurringTaskId": "null",
+    "requiredProofType": "null",
+    "status": "string"
+  },
+  "add sub-task": {
+    "assigneeId": "number",
+    "code": "string",
+    "completedAt": "null",
+    "creatorId": "number",
+    "description": "null",
+    "dueDate": "null",
+    "id": "number",
+    "name": "string",
+    "parentId": "number",
+    "personal": "bool",
+    "priority": "number",
+    "recurringTaskId": "null",
+    "requiredProofType": "null",
+    "status": "string"
+  },
+  "approve": {
+    "assigneeId": "number",
+    "code": "string",
+    "completedAt": "string",
+    "creatorId": "number",
+    "description": "string",
+    "dueDate": "string",
+    "id": "number",
+    "name": "string",
+    "parentId": "null",
+    "personal": "bool",
+    "priority": "number",
+    "recurringTaskId": "null",
+    "requiredProofType": "string",
+    "status": "string"
+  },
+  "cancel project": {
+    "id": "number",
+    "status": "string"
+  },
+  "clone project": {
+    "divisionId": "number",
+    "id": "number",
+    "kind": "string",
+    "name": "string",
+    "role": "string"
+  },
+  "comment": {
+    "author": {
+      "avatar": "null",
+      "id": "number",
+      "name": "string"
+    },
+    "body": "string",
+    "createdAt": "string",
+    "files": []
+  },
+  "comment with files": {
+    "author": {
+      "avatar": "null",
+      "id": "number",
+      "name": "string"
+    },
+    "body": "string",
+    "createdAt": "string",
+    "files": [
+      {
+        "height": "number",
+        "id": "string",
+        "mime": "string",
+        "name": "string",
+        "size": "number",
+        "source": "string",
+        "type": "string",
+        "uploadedAt": "string",
+        "uploader": {
+          "id": "number",
+          "name": "string"
+        },
+        "url": "string",
+        "width": "number"
+      }
+    ]
+  },
+  "create personal task": {
+    "assigneeId": "null",
+    "code": "null",
+    "completedAt": "null",
+    "creatorId": "number",
+    "description": "null",
+    "dueDate": "string",
+    "id": "number",
+    "name": "string",
+    "parentId": "null",
+    "personal": "bool",
+    "priority": "number",
+    "recurringTaskId": "null",
+    "requiredProofType": "null",
+    "status": "string"
+  },
+  "create project": {
+    "divisionId": "number",
+    "id": "number",
+    "kind": "string",
+    "name": "string",
+    "role": "string"
+  },
+  "create schedule": {
+    "assignee": {
+      "avatar": "null",
+      "id": "number",
+      "name": "string"
+    },
+    "createdAt": "string",
+    "creatorId": "number",
+    "divisionId": "number",
+    "id": "number",
+    "left": "null",
+    "name": "string",
+    "nextRunAt": "string",
+    "note": "string",
+    "pausedAt": "null",
+    "priority": "number",
+    "proofRule": "null",
+    "rule": {
+      "dueTime": "string",
+      "endsAfter": "null",
+      "endsOn": "null",
+      "every": "number",
+      "frequency": "string",
+      "weekdays": [
+        "number"
+      ]
+    },
+    "runCount": "number",
+    "status": "string"
+  },
+  "create task": {
+    "assigneeId": "number",
+    "code": "string",
+    "completedAt": "null",
+    "creatorId": "number",
+    "description": "string",
+    "dueDate": "string",
+    "id": "number",
+    "name": "string",
+    "parentId": "null",
+    "personal": "bool",
+    "priority": "number",
+    "recurringTaskId": "null",
+    "requiredProofType": "string",
+    "status": "string"
+  },
+  "decline": {
+    "assigneeId": "number",
+    "code": "string",
+    "completedAt": "null",
+    "creatorId": "number",
+    "description": "string",
+    "dueDate": "string",
+    "id": "number",
+    "name": "string",
+    "parentId": "null",
+    "personal": "bool",
+    "priority": "number",
+    "recurringTaskId": "null",
+    "requiredProofType": "string",
+    "status": "string"
+  },
+  "discussions": {
+    "discussions": [
+      {
+        "code": "string",
+        "last": {
+          "author": {
+            "avatar": "null",
+            "id": "number",
+            "name": "string"
+          },
+          "body": "string",
+          "createdAt": "string"
+        },
+        "lastFiles": "number",
+        "name": "string",
+        "readOnly": "bool",
+        "tab": {
+          "id": "number",
+          "kind": "string",
+          "name": "string"
+        },
+        "taskId": "number",
+        "unread": "number"
+      }
+    ],
+    "unread": "number"
+  },
+  "division members": [
+    {
+      "division": "string",
+      "role": "string",
+      "user": {
+        "avatar": "null",
+        "id": "number",
+        "name": "string"
+      }
+    }
+  ],
+  "division tasks": [
+    {
+      "assigneeId": "number",
+      "code": "string",
+      "completedAt": "null|string",
+      "creatorId": "number",
+      "description": "null",
+      "dueDate": "string",
+      "id": "number",
+      "name": "string",
+      "parentId": "null",
+      "personal": "bool",
+      "priority": "number",
+      "recurringTaskId": "null",
+      "requiredProofType": "null|string",
+      "status": "string"
+    }
+  ],
+  "edit personal sub-task": {
+    "assigneeId": "null",
+    "code": "null",
+    "completedAt": "null",
+    "creatorId": "number",
+    "description": "null",
+    "dueDate": "null",
+    "id": "number",
+    "name": "string",
+    "parentId": "number",
+    "personal": "bool",
+    "priority": "number",
+    "recurringTaskId": "null",
+    "requiredProofType": "null",
+    "status": "string"
+  },
+  "edit personal task": {
+    "assigneeId": "null",
+    "code": "null",
+    "completedAt": "null",
+    "creatorId": "number",
+    "description": "string",
+    "dueDate": "string",
+    "id": "number",
+    "name": "string",
+    "parentId": "null",
+    "personal": "bool",
+    "priority": "number",
+    "recurringTaskId": "null",
+    "requiredProofType": "null",
+    "status": "string"
+  },
+  "edit project": {
+    "description": "string",
+    "dueDate": "string",
+    "id": "number",
+    "name": "string"
+  },
+  "edit schedule": {
+    "assignee": {
+      "avatar": "null",
+      "id": "number",
+      "name": "string"
+    },
+    "createdAt": "string",
+    "creatorId": "number",
+    "divisionId": "number",
+    "id": "number",
+    "left": "null",
+    "name": "string",
+    "nextRunAt": "string",
+    "note": "string",
+    "pausedAt": "null",
+    "priority": "number",
+    "proofRule": "null",
+    "rule": {
+      "dueTime": "string",
+      "endsAfter": "null",
+      "endsOn": "null",
+      "every": "number",
+      "frequency": "string",
+      "weekdays": [
+        "number"
+      ]
+    },
+    "runCount": "number",
+    "status": "string"
+  },
+  "edit sub-task": {
+    "assigneeId": "number",
+    "code": "string",
+    "completedAt": "null",
+    "creatorId": "number",
+    "description": "null",
+    "dueDate": "null",
+    "id": "number",
+    "name": "string",
+    "parentId": "number",
+    "personal": "bool",
+    "priority": "number",
+    "recurringTaskId": "null",
+    "requiredProofType": "null",
+    "status": "string"
+  },
+  "edit task": {
+    "assigneeId": "number",
+    "code": "string",
+    "completedAt": "null",
+    "creatorId": "number",
+    "description": "string",
+    "dueDate": "string",
+    "id": "number",
+    "name": "string",
+    "parentId": "null",
+    "personal": "bool",
+    "priority": "number",
+    "recurringTaskId": "null",
+    "requiredProofType": "string",
+    "status": "string"
+  },
+  "finish sub-task": {
+    "assigneeId": "number",
+    "code": "string",
+    "completedAt": "string",
+    "creatorId": "number",
+    "description": "null",
+    "dueDate": "null",
+    "id": "number",
+    "name": "string",
+    "parentId": "number",
+    "personal": "bool",
+    "priority": "number",
+    "recurringTaskId": "null",
+    "requiredProofType": "null",
+    "status": "string"
+  },
+  "health": {
+    "ok": "bool"
+  },
+  "login": {
+    "token": "string",
+    "user": {
+      "avatar": "null",
+      "email": "string",
+      "id": "number",
+      "mustChangePassword": "bool",
+      "name": "string"
+    }
+  },
+  "login member": {
+    "token": "string",
+    "user": {
+      "avatar": "null|string",
+      "email": "string",
+      "id": "number",
+      "mustChangePassword": "bool",
+      "name": "string"
+    }
+  },
+  "me": {
+    "avatar": "null",
+    "email": "string",
+    "id": "number",
+    "mustChangePassword": "bool",
+    "name": "string"
+  },
+  "media files": {
+    "files": [
+      {
+        "height": "null",
+        "id": "string",
+        "mime": "null",
+        "name": "string",
+        "size": "number",
+        "source": "string",
+        "type": "string",
+        "uploadedAt": "string",
+        "uploader": {
+          "id": "number",
+          "name": "string"
+        },
+        "url": "string",
+        "width": "null"
+      }
+    ],
+    "task": {
+      "code": "string",
+      "id": "number",
+      "name": "string"
+    }
+  },
+  "media folder": {
+    "id": "number",
+    "kind": "string",
+    "name": "string",
+    "tasks": [
+      {
+        "code": "string",
+        "files": "number",
+        "lastUpdated": "string",
+        "name": "string",
+        "taskId": "number"
+      }
+    ]
+  },
+  "media folders": {
+    "divisions": [
+      {
+        "files": "number",
+        "id": "number",
+        "kind": "string",
+        "lastUpdated": "null|string",
+        "name": "string"
+      }
+    ],
+    "projects": [
+      {
+        "division": "string",
+        "files": "number",
+        "id": "number",
+        "kind": "string",
+        "lastUpdated": "null|string",
+        "name": "string"
+      }
+    ]
+  },
+  "notifications": [
+    {
+      "actor": {
+        "?": true,
+        "avatar": "null",
+        "id": "number",
+        "name": "string"
+      },
+      "createdAt": "string",
+      "id": "string",
+      "projectId": "null|number",
+      "readAt": "null|string",
+      "taskId": "null|number",
+      "text": "string"
+    }
+  ],
+  "pause schedule": {
+    "assignee": {
+      "avatar": "null",
+      "id": "number",
+      "name": "string"
+    },
+    "createdAt": "string",
+    "creatorId": "number",
+    "divisionId": "number",
+    "id": "number",
+    "left": "null",
+    "name": "string",
+    "nextRunAt": "null",
+    "note": "string",
+    "pausedAt": "string",
+    "priority": "number",
+    "proofRule": "null",
+    "rule": {
+      "dueTime": "string",
+      "endsAfter": "null",
+      "endsOn": "null",
+      "every": "number",
+      "frequency": "string",
+      "weekdays": [
+        "number"
+      ]
+    },
+    "runCount": "number",
+    "status": "string"
+  },
+  "personal task detail": {
+    "assignee": "null",
+    "canArchive": "bool",
+    "canRequestExtension": "bool",
+    "canReview": "bool",
+    "comments": [],
+    "proof": "null",
+    "proofs": [],
+    "subtasks": [],
+    "tab": {
+      "id": "number",
+      "kind": "string",
+      "name": "string"
+    }
+  },
+  "private tasks": [
+    {
+      "assigneeId": "null",
+      "code": "null",
+      "completedAt": "null|string",
+      "creatorId": "number",
+      "description": "null|string",
+      "dueDate": "null|string",
+      "id": "number",
+      "name": "string",
+      "parentId": "null",
+      "personal": "bool",
+      "priority": "number",
+      "recurringTaskId": "null",
+      "requiredProofType": "null",
+      "status": "string"
+    }
+  ],
+  "project": {
+    "counts": {
+      "done": "number",
+      "in_progress": "number",
+      "review": "number",
+      "waiting": "number"
+    },
+    "description": "string",
+    "division": {
+      "id": "number",
+      "name": "string"
+    },
+    "dueDate": "string",
+    "id": "number",
+    "memberCount": "number",
+    "name": "string",
+    "owner": {
+      "id": "number",
+      "name": "string"
+    },
+    "personInCharge": "null",
+    "status": "string"
+  },
+  "project members": [
+    {
+      "division": "string",
+      "role": "string",
+      "user": {
+        "avatar": "null",
+        "id": "number",
+        "name": "string"
+      }
+    }
+  ],
+  "rename": {
+    "avatar": "null",
+    "email": "string",
+    "id": "number",
+    "mustChangePassword": "bool",
+    "name": "string"
+  },
+  "schedule": {
+    "assignee": {
+      "avatar": "null",
+      "id": "number",
+      "name": "string"
+    },
+    "canManage": "bool",
+    "createdAt": "string",
+    "creatorId": "number",
+    "divisionId": "number",
+    "id": "number",
+    "left": "null",
+    "name": "string",
+    "nextRunAt": "string",
+    "note": "string",
+    "occurrences": [
+      {
+        "assigneeId": "number",
+        "code": "string",
+        "completedAt": "null",
+        "creatorId": "number",
+        "description": "string",
+        "dueDate": "string",
+        "id": "number",
+        "name": "string",
+        "parentId": "null",
+        "personal": "bool",
+        "priority": "number",
+        "recurringTaskId": "number",
+        "requiredProofType": "null",
+        "status": "string"
+      }
+    ],
+    "pausedAt": "null",
+    "priority": "number",
+    "proofRule": "null",
+    "rule": {
+      "dueTime": "string",
+      "endsAfter": "null",
+      "endsOn": "null",
+      "every": "number",
+      "frequency": "string",
+      "weekdays": [
+        "number"
+      ]
+    },
+    "runCount": "number",
+    "status": "string"
+  },
+  "schedules": {
+    "canManage": "bool",
+    "schedules": [
+      {
+        "assignee": {
+          "avatar": "null",
+          "id": "number",
+          "name": "string"
+        },
+        "createdAt": "string",
+        "creatorId": "number",
+        "divisionId": "number",
+        "id": "number",
+        "left": "null",
+        "name": "string",
+        "nextRunAt": "string",
+        "note": "string",
+        "pausedAt": "null",
+        "priority": "number",
+        "proofRule": "null",
+        "rule": {
+          "dueTime": "string",
+          "endsAfter": "null",
+          "endsOn": "null",
+          "every": "number",
+          "frequency": "string",
+          "weekdays": [
+            "number"
+          ]
+        },
+        "runCount": "number",
+        "status": "string"
+      }
+    ]
+  },
+  "schedules as member": {
+    "canManage": "bool",
+    "schedules": [
+      {
+        "assignee": {
+          "avatar": "null",
+          "id": "number",
+          "name": "string"
+        },
+        "createdAt": "string",
+        "creatorId": "number",
+        "divisionId": "number",
+        "id": "number",
+        "left": "null",
+        "name": "string",
+        "nextRunAt": "string",
+        "note": "string",
+        "pausedAt": "null",
+        "priority": "number",
+        "proofRule": "null",
+        "rule": {
+          "dueTime": "string",
+          "endsAfter": "null",
+          "endsOn": "null",
+          "every": "number",
+          "frequency": "string",
+          "weekdays": [
+            "number"
+          ]
+        },
+        "runCount": "number",
+        "status": "string"
+      }
+    ]
+  },
+  "search users": [
+    {
+      "email": "string",
+      "id": "number",
+      "name": "string"
+    }
+  ],
+  "set member role": {
+    "role": "string",
+    "user": {
+      "id": "number",
+      "name": "string"
+    }
+  },
+  "start personal task": {
+    "assigneeId": "null",
+    "code": "null",
+    "completedAt": "null",
+    "creatorId": "number",
+    "description": "string",
+    "dueDate": "string",
+    "id": "number",
+    "name": "string",
+    "parentId": "null",
+    "personal": "bool",
+    "priority": "number",
+    "recurringTaskId": "null",
+    "requiredProofType": "null",
+    "status": "string"
+  },
+  "start schedule": {
+    "assignee": {
+      "avatar": "null",
+      "id": "number",
+      "name": "string"
+    },
+    "createdAt": "string",
+    "creatorId": "number",
+    "divisionId": "number",
+    "id": "number",
+    "left": "null",
+    "name": "string",
+    "nextRunAt": "string",
+    "note": "string",
+    "pausedAt": "null",
+    "priority": "number",
+    "proofRule": "null",
+    "rule": {
+      "dueTime": "string",
+      "endsAfter": "null",
+      "endsOn": "null",
+      "every": "number",
+      "frequency": "string",
+      "weekdays": [
+        "number"
+      ]
+    },
+    "runCount": "number",
+    "status": "string"
+  },
+  "start task": {
+    "assigneeId": "number",
+    "code": "string",
+    "completedAt": "null",
+    "creatorId": "number",
+    "description": "string",
+    "dueDate": "string",
+    "id": "number",
+    "name": "string",
+    "parentId": "null",
+    "personal": "bool",
+    "priority": "number",
+    "recurringTaskId": "null",
+    "requiredProofType": "string",
+    "status": "string"
+  },
+  "stop schedule": {
+    "assignee": {
+      "avatar": "null",
+      "id": "number",
+      "name": "string"
+    },
+    "createdAt": "string",
+    "creatorId": "number",
+    "divisionId": "number",
+    "id": "number",
+    "left": "null",
+    "name": "string",
+    "nextRunAt": "null",
+    "note": "string",
+    "pausedAt": "null",
+    "priority": "number",
+    "proofRule": "null",
+    "rule": {
+      "dueTime": "string",
+      "endsAfter": "null",
+      "endsOn": "null",
+      "every": "number",
+      "frequency": "string",
+      "weekdays": [
+        "number"
+      ]
+    },
+    "runCount": "number",
+    "status": "string"
+  },
+  "submit link": {
+    "assigneeId": "number",
+    "code": "string",
+    "completedAt": "null",
+    "creatorId": "number",
+    "description": "string",
+    "dueDate": "string",
+    "id": "number",
+    "name": "string",
+    "parentId": "null",
+    "personal": "bool",
+    "priority": "number",
+    "recurringTaskId": "null",
+    "requiredProofType": "string",
+    "status": "string"
+  },
+  "tabs": [
+    {
+      "divisionId": "null|number",
+      "id": "number",
+      "kind": "string",
+      "name": "string",
+      "role": "null|string"
+    }
+  ],
+  "task": {
+    "assigneeId": "number",
+    "code": "string",
+    "completedAt": "null",
+    "creatorId": "number",
+    "description": "string",
+    "dueDate": "string",
+    "id": "number",
+    "name": "string",
+    "parentId": "null",
+    "personal": "bool",
+    "priority": "number",
+    "recurringTaskId": "null",
+    "requiredProofType": "string",
+    "status": "string"
+  },
+  "task detail": {
+    "assignee": {
+      "avatar": "null",
+      "id": "number",
+      "name": "string"
+    },
+    "canArchive": "bool",
+    "canRequestExtension": "bool",
+    "canReview": "bool",
+    "canViewLog": "bool",
+    "comments": [],
+    "pendingExtension": "null",
+    "proof": {
+      "author": {
+        "id": "number",
+        "name": "string"
+      },
+      "createdAt": "string",
+      "fileName": "null",
+      "kind": "string",
+      "review": {
+        "at": "null",
+        "by": "null",
+        "note": "null",
+        "state": "string"
+      },
+      "size": "null",
+      "url": "string"
+    },
+    "proofs": [
+      {
+        "author": {
+          "id": "number",
+          "name": "string"
+        },
+        "createdAt": "string",
+        "fileName": "null",
+        "kind": "string",
+        "review": {
+          "at": "null",
+          "by": "null",
+          "note": "null",
+          "state": "string"
+        },
+        "size": "null",
+        "url": "string"
+      }
+    ],
+    "readOnly": "bool",
+    "recurring": "null",
+    "reviewers": [
+      {
+        "id": "number",
+        "name": "string"
+      }
+    ],
+    "subtasks": [
+      {
+        "assigneeId": "number",
+        "code": "string",
+        "completedAt": "string",
+        "creatorId": "number",
+        "description": "null",
+        "dueDate": "null",
+        "id": "number",
+        "name": "string",
+        "parentId": "number",
+        "personal": "bool",
+        "priority": "number",
+        "recurringTaskId": "null",
+        "requiredProofType": "null",
+        "status": "string"
+      }
+    ],
+    "tab": {
+      "id": "number",
+      "kind": "string",
+      "name": "string"
+    }
+  },
+  "upload photo": {
+    "avatar": "string",
+    "email": "string",
+    "id": "number",
+    "mustChangePassword": "bool",
+    "name": "string"
+  },
+  "upload proof": {
+    "assigneeId": "number",
+    "code": "string",
+    "completedAt": "null",
+    "creatorId": "number",
+    "description": "string",
+    "dueDate": "string",
+    "id": "number",
+    "name": "string",
+    "parentId": "null",
+    "personal": "bool",
+    "priority": "number",
+    "recurringTaskId": "null",
+    "requiredProofType": "string",
+    "status": "string"
+  }
+}
