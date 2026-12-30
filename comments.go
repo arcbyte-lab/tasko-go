@@ -14,6 +14,7 @@ import (
 	"mime"
 	"mime/multipart"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 
@@ -69,7 +70,10 @@ func readComment(c fiber.Ctx) (string, []*multipart.FileHeader, error) {
 	}
 	// A copy: the form's memory is used again after the request.
 	text := strings.ToValidUTF8(strings.TrimSpace(strings.Join(form.Value["body"], "\n")), "�")
-	files := form.File["files"]
+	// tasko-app's PHP keeps only the last of several "files", so the app sends
+	// "files[]"; take both. ponytail: a form that mixes the two gets "files"
+	// first, not the order sent; no client mixes them.
+	files := slices.Concat(form.File["files"], form.File["files[]"])
 	if text == "" && len(files) == 0 {
 		return "", nil, bad("A comment needs text or a file")
 	}

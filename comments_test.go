@@ -29,13 +29,19 @@ type sentFile struct {
 // formRequest is a comment's form, as the app sends it.
 func formRequest(t *testing.T, token, path, text string, files ...sentFile) *http.Request {
 	t.Helper()
+	return formRequestAs(t, "files", token, path, text, files...)
+}
+
+// formRequestAs sends the files under another part name, as "files[]".
+func formRequestAs(t *testing.T, field, token, path, text string, files ...sentFile) *http.Request {
+	t.Helper()
 	var b bytes.Buffer
 	w := multipart.NewWriter(&b)
 	if text != "" {
 		w.WriteField("body", text)
 	}
 	for _, f := range files {
-		part, err := w.CreateFormFile("files", f.name)
+		part, err := w.CreateFormFile(field, f.name)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -122,6 +128,31 @@ func TestCommentWithTextAndFiles(t *testing.T) {
 	}
 	if got := lastLogChanges(t, 5); !strings.Contains(got, `"files":3`) || !strings.Contains(got, `"body":"Five screens"`) {
 		t.Errorf("log = %s", got)
+	}
+}
+
+// v2-A54: tasko-app's PHP needs "files[]", so the app sends that; both names work.
+func TestCommentTakesFilesAndFilesBrackets(t *testing.T) {
+	resetDB(t)
+	withDrive(t)
+	mira := asUser(t, "mira")
+	for _, c := range []struct {
+		field string
+		files []sentFile
+	}{
+		{"files[]", []sentFile{{"a.pdf", []byte("%PDF-1.4")}, {"b.zip", []byte("PK")}}},
+		{"files", []sentFile{{"c.pdf", []byte("%PDF-1.4")}}},
+	} {
+		res, err := testApp.Test(formRequestAs(t, c.field, mira, "/tasks/5/comments", "", c.files...), fiber.TestConfig{Timeout: 30 * time.Second})
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		want := names(c.files, func(f sentFile) string { return "document " + f.name })
+		if res.StatusCode != 201 || !slices.Equal(fileNames(decode[commentOut](t, string(raw)).Files), want) {
+			t.Errorf("%s: = %d %s, want %v", c.field, res.StatusCode, raw, want)
+		}
 	}
 }
 
