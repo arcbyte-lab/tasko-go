@@ -38,7 +38,7 @@ var contractShapes []byte
 
 type multipartBody struct {
 	fields map[string]string
-	files  map[string][]byte // name → bytes, all sent as "files"
+	files  map[string][]byte // name → bytes, all sent as "files[]", as the app does
 }
 
 // contractFailure stops the run at the first difference.
@@ -272,7 +272,7 @@ func (c *contract) call(name, token, method, path string, body any, status int) 
 			w.WriteField(k, v)
 		}
 		for fileName, data := range b.files {
-			part, _ := w.CreateFormFile("files", fileName)
+			part, _ := w.CreateFormFile("files[]", fileName)
 			part.Write(data)
 		}
 		w.Close()
